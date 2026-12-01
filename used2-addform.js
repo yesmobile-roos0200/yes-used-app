@@ -1,4 +1,4 @@
-/* 새 앱 입고 창 다시 배치 v2 (종훈 요청 12/1)
+/* 새 앱 입고 창 다시 배치 v3 (종훈 요청 12/1) — v3: 매입처 버튼 6개(매장·고객폰·업자·당근·세티즌·기타), 기본 매장
  * 위: 브랜드(갤럭시·아이폰·기타 버튼) → 모델명 → 매입가(+고정 금액 큰 버튼, 더하기) → 매입처(기본 "매장") → 메모 → [입고 등록]
  * 아래 "더 입력": 입고일(오늘)·등급·용량·색상·IMEI·상태
  * 저장(submitAdd)·필수칸 검사·모델명 자동 채움·관리번호 규칙은 지금 앱 그대로. */
@@ -6,14 +6,17 @@
   'use strict';
   const PRICES = [10000, 30000, 50000, 100000, 150000, 200000, 300000, 500000];
   const BRANDS = [['갤럭시', '삼성'], ['아이폰', '애플'], ['기타', '기타']];
+  const SUPPLIERS = ['매장', '고객폰', '업자', '당근', '세티즌', '기타']; // 종훈 지정 12/1, 기본 매장
   function el(id) { return document.getElementById(id); }
   function grp(id) { const e = el(id); return e ? e.closest('.form-group') : null; }
   function won(v) { v = Number(v); return v >= 10000 && v % 10000 === 0 ? (v / 10000) + '만' : v.toLocaleString(); }
   function curPrice() { try { return Number(moneyValueV371('f-매입가')) || 0; } catch (e) { return 0; } }
   function setPrice(v) { const p = el('f-매입가'); p.value = v ? String(v) : ''; try { formatMoneyInputV371(p); } catch (e) {} mark(); }
   function setBrand(b) { const s = el('f-브랜드'); s.value = b; s.dispatchEvent(new Event('change', { bubbles: true })); mark(); }
+  function setSup(v) { const s = el('f-매입처'); s.value = v; mark(); }
   function mark() {
-    const b = (el('f-브랜드') || {}).value || '', pv = curPrice();
+    const b = (el('f-브랜드') || {}).value || '', pv = curPrice(), sv = (el('f-매입처') || {}).value || '';
+    document.querySelectorAll('#u2-sup button').forEach(x => x.classList.toggle('active', x.dataset.s === sv));
     document.querySelectorAll('#u2-brand button').forEach(x => x.classList.toggle('active', x.dataset.b === b));
     document.querySelectorAll('#u2-price-chips button').forEach(x => x.classList.toggle('active', Number(x.dataset.v) === pv));
   }
@@ -36,6 +39,11 @@
     const priceBox = document.createElement('div'); priceBox.id = 'u2-price-box';
     priceBox.innerHTML = '<div class="u2-prices" id="u2-price-chips">' + PRICES.map(v => '<button type="button" data-v="' + v + '">' + won(v) + '</button>').join('') + '</div>' +
       '<div class="u2-add">' + [10000, 50000, 100000].map(v => '<button type="button" data-add="' + v + '">+' + won(v) + '</button>').join('') + '<button type="button" class="clear" data-clear="1">지우기</button></div>';
+    // 매입처: 입력칸은 숨기고(저장은 그 칸 값 그대로) 버튼 6개로 고름
+    const supInput = el('f-매입처'); supInput.style.display = 'none';
+    const supBtns = document.createElement('div'); supBtns.className = 'u2-sup'; supBtns.id = 'u2-sup';
+    supBtns.innerHTML = SUPPLIERS.map(v => '<button type="button" data-s="' + v + '">' + v + '</button>').join('');
+    gSup.appendChild(supBtns);
     const toggle = document.createElement('button'); toggle.type = 'button'; toggle.id = 'u2-more-toggle'; toggle.className = 'u2-more-toggle'; toggle.textContent = '더 입력 ▾';
     toggle.onclick = () => { const open = more.classList.toggle('open'); toggle.textContent = open ? '접기 ▴' : '더 입력 ▾'; };
     body.innerHTML = '';
@@ -46,6 +54,7 @@
     body.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.closest('#u2-brand')) setBrand(b.dataset.b);
+      else if (b.closest('#u2-sup')) setSup(b.dataset.s);
       else if (b.closest('#u2-price-chips')) setPrice(Number(b.dataset.v));
       else if (b.dataset.add) setPrice(curPrice() + Number(b.dataset.add));
       else if (b.dataset.clear) setPrice(0);
@@ -53,7 +62,7 @@
   }
   function onOpen() {
     build();
-    const sup = el('f-매입처'); if (sup && !sup.value) sup.value = '매장';
+    const sup = el('f-매입처'); if (sup) sup.value = '매장';
     const more = el('u2-more'), tg = el('u2-more-toggle'); if (more) { more.classList.remove('open'); tg.textContent = '더 입력 ▾'; }
     mark();
   }
@@ -63,6 +72,9 @@
     '#modal-add .u2-brand{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}' +
     '#modal-add .u2-brand button{height:84px;border:2px solid var(--line);background:var(--surface);color:var(--text);border-radius:22px;font-size:32px;font-weight:900;cursor:pointer}' +
     '#modal-add .u2-brand button.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
+    '#modal-add .u2-sup{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}' +
+    '#modal-add .u2-sup button{height:80px;border:2px solid var(--line);background:var(--surface);color:var(--text);border-radius:22px;font-size:30px;font-weight:900;cursor:pointer}' +
+    '#modal-add .u2-sup button.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
     '#modal-add .u2-prices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-4px 0 12px}' +
     '#modal-add .u2-prices button{height:88px;border:2px solid #C9DAFF;background:var(--blue2);color:var(--blue);border-radius:22px;font-size:34px;font-weight:900;cursor:pointer}' +
     '#modal-add .u2-prices button.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
