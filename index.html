@@ -4,7 +4,7 @@
 <head>
 <!-- 중고관리앱 새 앱(2단계·시험) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <script src="server_v43.js?v=20261201-2"></script>
-<script src="used2-adapter.js?v=20261201-7"></script>
+<script src="used2-adapter.js?v=20261201-8"></script>
 <style>#used2-testtag{position:fixed;left:16px;bottom:16px;z-index:9998;background:#f59e0b;color:#fff;font-size:22px;font-weight:700;padding:4px 14px;border-radius:18px;opacity:.85;pointer-events:none}</style>
   <meta charset="UTF-8">
   <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
@@ -13439,6 +13439,12 @@ function openChoicePicker_(selectEl){
 
 </script>
 
+<style id="used2-fix-vh">
+/* 새 앱: 지금 앱은 iframe 안이라 vh = 보이는 높이였음. 최상위 페이지인 새 앱은 vh가 주소창 숨김 기준이라 창 위가 잘림 → 보이는 높이(dvh)로 (종훈 폰 12/1) */
+html body .modal-sheet { max-height: 92dvh; }
+html body #modal-detail .modal-sheet { max-height: 96dvh !important; }
+html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
+</style>
 <div id="used2-testtag">시험 데이터</div>
 </body>
 </html>
