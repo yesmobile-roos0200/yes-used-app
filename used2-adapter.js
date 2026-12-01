@@ -84,6 +84,7 @@
       const sp = Number(t.sold_price || 0), bp = Number(t.buy_price || 0);
       return Object.assign({}, base, {
         '판매상태': '판매완료', '판매일': t.orig_sold_date || '', '판매가': sp, '매입가': bp, '마진': sp - bp,
+        '입고일': '', // 입고는 실제 기기 행에서만 셈(이 행은 원래 판매 기록용)
         '메모': ((base['메모'] ? base['메모'] + ' ' : '') + '(' + t.kind + ' ' + t.return_date + ')').trim(),
         _rowNum: 'R' + t.id, _returned: true, _returnId: t.id
       });
