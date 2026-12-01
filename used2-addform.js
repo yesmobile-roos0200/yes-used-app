@@ -40,7 +40,7 @@
     priceBox.innerHTML = '<div class="u2-prices" id="u2-price-chips">' + PRICES.map(v => '<button type="button" data-v="' + v + '">' + won(v) + '</button>').join('') + '</div>' +
       '<div class="u2-add">' + [10000, 50000, 100000].map(v => '<button type="button" data-add="' + v + '">+' + won(v) + '</button>').join('') + '<button type="button" class="clear" data-clear="1">지우기</button></div>';
     // 매입처: 입력칸은 숨기고(저장은 그 칸 값 그대로) 버튼 6개로 고름
-    const supInput = el('f-매입처'); supInput.style.display = 'none';
+    const supInput = gSup.querySelector('input'); if (supInput) supInput.style.display = 'none';
     const supBtns = document.createElement('div'); supBtns.className = 'u2-sup'; supBtns.id = 'u2-sup';
     supBtns.innerHTML = SUPPLIERS.map(v => '<button type="button" data-s="' + v + '">' + v + '</button>').join('');
     gSup.appendChild(supBtns);
