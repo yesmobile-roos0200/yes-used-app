@@ -85,6 +85,7 @@
       return Object.assign({}, base, {
         '판매상태': '판매완료', '판매일': t.orig_sold_date || '', '판매가': sp, '매입가': bp, '마진': sp - bp,
         '입고일': '', // 입고는 실제 기기 행에서만 셈(이 행은 원래 판매 기록용)
+        '판매처': t.sold_to || '', '결제방식': t.pay_method || '',
         '메모': ((base['메모'] ? base['메모'] + ' ' : '') + '(' + t.kind + ' ' + t.return_date + ')').trim(),
         _rowNum: 'R' + t.id, _returned: true, _returnId: t.id
       });
@@ -116,7 +117,7 @@
     }
     return res;
   }
-  window.__USED2 = { load, rpc, data: () => DATA, server, mode: APP_MODE };
+  window.__USED2 = { load, rpc, data: () => DATA, server, mode: APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
 
   function findManageId(rowNum, opts) {
     if (String(rowNum).charAt(0) === 'R') throw new Error('반품된 판매 기록이라 여기서 바꿀 수 없습니다. 기기는 재고 목록에서 찾아 주세요.');

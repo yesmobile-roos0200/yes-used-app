@@ -4,7 +4,7 @@
 <head>
 <!-- 중고관리앱 새 앱(2단계·시험) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <script src="server_v43.js?v=20261201-2"></script>
-<script src="used2-adapter.js?v=20261201-3"></script>
+<script src="used2-adapter.js?v=20261201-4"></script>
 <style>#used2-testtag{position:fixed;left:8px;bottom:8px;z-index:9998;background:#f59e0b;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;opacity:.85;pointer-events:none}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -10962,7 +10962,9 @@ function renderSold(){
   const totalSales = data.reduce((s,d) => s + num(d['판매가']), 0);
   const totalMargin = data.reduce((s,d) => s + (num(d['판매가']) - num(d['매입가'])), 0);
   const cashTotal = (!isSearchMode && soldMode === 'month') ? currentCashIncomeTotalForSoldMonth() : 0;
-  const combinedMargin = totalMargin + cashTotal;
+  // 새 앱: 반품은 반품한 달 합계마진에서만 환수(월 보기일 때)
+  const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered : 0;
+  const combinedMargin = totalMargin + cashTotal - returnRecoveredV2;
   document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, '합계마진');
   document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${data.map(d => saleListRow(d)).join('')}</div>` : emptyState('0', empty);
   renderCashIncome();
