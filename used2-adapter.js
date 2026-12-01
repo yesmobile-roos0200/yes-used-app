@@ -99,6 +99,15 @@
   const server = window.USED_SERVER_FACTORY({ getItems: () => DATA.items.concat(returnSaleRows()), getCash: () => DATA.cash, debug: false });
   function ymFromParam(v) { const s = String(v || ''); if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7); const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   // 손익 응답에 반품 2칸(반품건수·반품환수) 붙이고 합계마진(중고수익)에서 환수만 뺌. 판매대수·판매금액·순마진은 그대로.
+  // 월간 연동용 월 합계: 반품 2칸 추가, 중고통합수익 = 순마진 + 현금성 − 반품환수 (순마진·판매 숫자는 그대로)
+  function applyReturnsToMonthly(res) {
+    if (!res || res.status !== 'success' || !res.summary) return res;
+    const r = returnsInMonth(ymFromParam(res.month));
+    const s = res.summary;
+    s.returnCount = r.count; s.returnRecovered = r.recovered; s['반품건수'] = r.count; s['반품환수'] = r.recovered;
+    s['중고통합수익'] = Number(s.margin || 0) + Number(s['현금성수익'] || 0) - r.recovered;
+    return res;
+  }
   function applyReturnsToProfit(res, params) {
     if (!res || res.status !== 'success') return res;
     const ym = res.month ? ymFromParam(res.month) : ymFromParam(params && params.month);
@@ -138,7 +147,10 @@
     },
     async appUpdate(data, rowNum, opts) {
       const mid = findManageId(rowNum, opts);
-      const j = await rpc('used_t2_save', { p: { request_id: reqId(opts), action: 'update', manage_id: mid, expected_manage_id: (opts && opts.expectedManageId) || '', fields: data || {} } });
+      // 두 창 동시 처리 방지: 화면에서 열어 둔 기기의 상태를 같이 보내고, DB 상태가 다르면 저장 거부
+      let expectedStatus = '';
+      try { if (typeof currentItem !== 'undefined' && currentItem && String(currentItem['관리번호'] || '').toUpperCase() === mid) expectedStatus = String(currentItem['판매상태'] || '재고중'); } catch (e) { expectedStatus = ''; }
+      const j = await rpc('used_t2_save', { p: { request_id: reqId(opts), action: 'update', manage_id: mid, expected_manage_id: (opts && opts.expectedManageId) || '', expected_status: expectedStatus, fields: data || {} } });
       return withInitial({ status: 'success', rowNum: j.row && j.row._rowNum, manageId: mid, data: j.row, event: j.event, requestId: reqId(opts), duplicate: !!j.duplicate });
     },
     async appRestoreStatus(rowNum, targetStatus, opts) {
@@ -167,6 +179,7 @@
     await load(false);
     const res = server[name].apply(null, args);
     if (name === 'appGetProfitData') return applyReturnsToProfit(res, args[0]);
+    if (name === 'appGetMonthlySummary') return applyReturnsToMonthly(res);
     return res;
   }
 
