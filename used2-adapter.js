@@ -173,8 +173,14 @@
     async appClearServerCache() { await load(true); return { status: 'success', message: '새로 불러왔습니다' }; }
   };
 
+  // 지금 앱 서버처럼: 저장이 확실히 안 된 업무 거부(다른 창에서 먼저 바뀜·관리번호 불일치 등)는 retrySafe로 돌려줘서
+  // 화면이 "이전 저장 결과 확인" 대기에 걸리지 않게 함. 네트워크 오류·요청번호 충돌은 지금처럼 오류(대기 유지, 같은 요청번호로 재시도 안전).
+  const SAFE_REJECT = /다른 창에서 먼저 바뀌었습니다|관리번호 불일치|없는 관리번호|관리번호 중복|없는 현금성 ID|관리번호가 없습니다|반품된 판매 기록/;
   async function call(name, args) {
-    if (MUTATIONS[name]) return MUTATIONS[name].apply(null, args);
+    if (MUTATIONS[name]) {
+      try { return await MUTATIONS[name].apply(null, args); }
+      catch (e) { const msg = String((e && e.message) || e); if (SAFE_REJECT.test(msg)) return { status: 'error', retrySafe: true, message: msg }; throw e; }
+    }
     if (typeof server[name] !== 'function') throw new Error('새 앱에서 아직 준비 안 된 기능: ' + name);
     await load(false);
     const res = server[name].apply(null, args);

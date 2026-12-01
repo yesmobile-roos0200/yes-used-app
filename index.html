@@ -4,10 +4,16 @@
 <head>
 <!-- 중고관리앱 새 앱(2단계·시험) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <script src="server_v43.js?v=20261201-2"></script>
-<script src="used2-adapter.js?v=20261201-6"></script>
+<script src="used2-adapter.js?v=20261201-7"></script>
 <style>#used2-testtag{position:fixed;left:16px;bottom:16px;z-index:9998;background:#f59e0b;color:#fff;font-size:22px;font-weight:700;padding:4px 14px;border-radius:18px;opacity:.85;pointer-events:none}</style>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=980">
+  <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
+  <script>
+  // 980 폭을 폰 화면에 맞춰 줄인 배율로 고정 + 손가락 확대 막기 (지금 앱처럼 보이게, 종훈 요청 12/1)
+  (function(){ function fit(){ var w = Math.min(screen.width || 980, window.outerWidth || screen.width || 980); var s = Math.min(1, w / 980); s = Math.round(s * 1000) / 1000;
+    var m = document.getElementById('used2-vp'); if (m) m.setAttribute('content', 'width=980, initial-scale=' + s + ', minimum-scale=' + s + ', maximum-scale=' + s + ', user-scalable=no'); }
+    fit(); window.addEventListener('orientationchange', function(){ setTimeout(fit, 300); }); })();
+  </script>
   <!-- 새 앱: 지금 앱(Apps Script)은 바깥 페이지에 viewport가 없어 폰에서 980px 폭으로 그려진 뒤 축소돼 보임. 같은 크기로 보이게 980 고정 (종훈 폰 비교 12/1) -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
