@@ -3,8 +3,8 @@
 <html lang="ko">
 <head>
 <!-- 중고관리앱 새 앱(2단계·시험) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
-<script src="server_v43.js?v=20261201-1"></script>
-<script src="used2-adapter.js?v=20261201-1"></script>
+<script src="server_v43.js?v=20261201-2"></script>
+<script src="used2-adapter.js?v=20261201-2"></script>
 <style>#used2-testtag{position:fixed;left:8px;bottom:8px;z-index:9998;background:#f59e0b;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;opacity:.85;pointer-events:none}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -11783,7 +11783,7 @@ function renderProfitMonth(){
       <div class="profit-main-card">
         <div class="profit-main-label">이번달 합계마진</div>
         <div class="profit-main-value ${totalCls}">${(totalIncome > 0 ? '+' : '') + fmt(totalIncome)}</div>
-        <div class="profit-main-sub">중고 ${marginText} · 현금 ${cashSignedV40(cashIncome)}</div>
+        <div class="profit-main-sub">중고 ${marginText} · 현금 ${cashSignedV40(cashIncome)}${Number(m.returnRecovered||0) ? ' · 반품 −' + fmt(Number(m.returnRecovered)) : ''}</div>
       </div>
       <div class="profit-main-card cash-profit-card">
         <div class="profit-main-label">현금성수익</div>
@@ -11795,6 +11795,7 @@ function renderProfitMonth(){
         ${summaryRows([
           ['중고 판매마진', marginText, marginCls],
           ['현금성수익', cashSignedV40(cashIncome), cashCls],
+          ...(Number(m.returnRecovered||0) ? [['반품 ' + Number(m.returnCount||0) + '건', '−' + fmt(Number(m.returnRecovered)), 'neg']] : []),
           ['합계마진', (totalIncome > 0 ? '+' : '') + fmt(totalIncome), totalCls]
         ])}
       </div>

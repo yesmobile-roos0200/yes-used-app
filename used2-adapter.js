@@ -75,10 +75,50 @@
     loadedAt = Date.now();
     return DATA;
   }
-  const server = window.USED_SERVER_FACTORY({ getItems: () => DATA.items, getCash: () => DATA.cash, debug: false });
+  // 반품 규칙(종훈 확정 12/1): 판매취소·판매완료 반품처리 때 원래 판매는 판매월에 그대로 남고, 반품한 달에만 환수.
+  // 원래 판매를 계산에 넣으려고 반품 기록마다 "원래 판매" 행을 하나씩 붙여서 서버 계산에 넘김(_returned 표시, 수정 불가).
+  function returnSaleRows() {
+    const byId = {}; DATA.items.forEach(r => { byId[String(r['관리번호']).toUpperCase()] = r; });
+    return (DATA.returns || []).map(t => {
+      const base = byId[String(t.manage_id).toUpperCase()] || {};
+      const sp = Number(t.sold_price || 0), bp = Number(t.buy_price || 0);
+      return Object.assign({}, base, {
+        '판매상태': '판매완료', '판매일': t.orig_sold_date || '', '판매가': sp, '매입가': bp, '마진': sp - bp,
+        '메모': ((base['메모'] ? base['메모'] + ' ' : '') + '(' + t.kind + ' ' + t.return_date + ')').trim(),
+        _rowNum: 'R' + t.id, _returned: true, _returnId: t.id
+      });
+    });
+  }
+  function monthKeyOf(v) { const s = String(v || ''); return /^\d{4}-\d{2}/.test(s) ? s.slice(0, 7) : ''; }
+  function returnsInMonth(ym) {
+    const rows = (DATA.returns || []).filter(t => monthKeyOf(t.return_date) === ym);
+    return { count: rows.length, recovered: rows.reduce((a, t) => a + Number(t.recovered || 0), 0) };
+  }
+  const server = window.USED_SERVER_FACTORY({ getItems: () => DATA.items.concat(returnSaleRows()), getCash: () => DATA.cash, debug: false });
+  function ymFromParam(v) { const s = String(v || ''); if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7); const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  // 손익 응답에 반품 2칸(반품건수·반품환수) 붙이고 합계마진(중고수익)에서 환수만 뺌. 판매대수·판매금액·순마진은 그대로.
+  function applyReturnsToProfit(res, params) {
+    if (!res || res.status !== 'success') return res;
+    const ym = res.month ? ymFromParam(res.month) : ymFromParam(params && params.month);
+    if (res.monthMetrics) {
+      const r = returnsInMonth(ym);
+      res.monthMetrics.returnCount = r.count; res.monthMetrics.returnRecovered = r.recovered;
+      res.monthMetrics.totalIncome = Number(res.monthMetrics.totalIncome !== undefined ? res.monthMetrics.totalIncome : (res.monthMetrics.margin || 0) + (res.monthMetrics.cashIncome || 0)) - r.recovered;
+    }
+    if (Array.isArray(res.yearRows)) {
+      const y = ym.slice(0, 4);
+      res.yearRows.forEach(row => {
+        const r = returnsInMonth(y + '-' + String(row.month).padStart(2, '0'));
+        row.returnCount = r.count; row.returnRecovered = r.recovered;
+        row.totalIncome = Number(row.totalIncome !== undefined ? row.totalIncome : (row.margin || 0) + (row.cashIncome || 0)) - r.recovered;
+      });
+    }
+    return res;
+  }
   window.__USED2 = { load, rpc, data: () => DATA, server, mode: APP_MODE };
 
   function findManageId(rowNum, opts) {
+    if (String(rowNum).charAt(0) === 'R') throw new Error('반품된 판매 기록이라 여기서 바꿀 수 없습니다. 기기는 재고 목록에서 찾아 주세요.');
     if (opts && opts.expectedManageId) return String(opts.expectedManageId).trim().toUpperCase();
     const r = DATA.items.find(x => String(x._rowNum) === String(rowNum));
     if (!r) throw new Error('해당 기기를 찾지 못했습니다. 새로고침 후 다시 선택해 주세요.');
@@ -123,7 +163,9 @@
     if (MUTATIONS[name]) return MUTATIONS[name].apply(null, args);
     if (typeof server[name] !== 'function') throw new Error('새 앱에서 아직 준비 안 된 기능: ' + name);
     await load(false);
-    return server[name].apply(null, args);
+    const res = server[name].apply(null, args);
+    if (name === 'appGetProfitData') return applyReturnsToProfit(res, args[0]);
+    return res;
   }
 
   function makeRunner(ok, fail) {
