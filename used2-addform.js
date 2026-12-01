@@ -1,84 +1,76 @@
-/* 새 앱 입고 창 다시 배치 (종훈 요청 12/1)
- * 저장(submitAdd)·필수칸 검사·모델명 자동 채움은 지금 앱 그대로. 화면 배치만 바꿈:
- * 위: 모델명(+자주 입고 모델 버튼) → 매입가(+자주 쓰는 금액·더하기 버튼) → 입고 등록
- * 아래 "더 입력"에 접기: 입고일(오늘)·브랜드·등급·용량·색상·IMEI·매입처·상태·메모
- * 자주 모델·금액은 최근 90일 실제 입고에서 계산. */
+/* 새 앱 입고 창 다시 배치 v2 (종훈 요청 12/1)
+ * 위: 브랜드(갤럭시·아이폰·기타 버튼) → 모델명 → 매입가(+고정 금액 큰 버튼, 더하기) → 매입처(기본 "매장") → 메모 → [입고 등록]
+ * 아래 "더 입력": 입고일(오늘)·등급·용량·색상·IMEI·상태
+ * 저장(submitAdd)·필수칸 검사·모델명 자동 채움·관리번호 규칙은 지금 앱 그대로. */
 (function () {
   'use strict';
+  const PRICES = [10000, 30000, 50000, 100000, 150000, 200000, 300000, 500000];
+  const BRANDS = [['갤럭시', '삼성'], ['아이폰', '애플'], ['기타', '기타']];
   function el(id) { return document.getElementById(id); }
   function grp(id) { const e = el(id); return e ? e.closest('.form-group') : null; }
-  function recent(days) {
-    try {
-      const d = (window.__USED2 && window.__USED2.data().items) || [];
-      const cut = new Date(Date.now() - days * 864e5); const ymd = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
-      return d.filter(x => !x._returned && String(x['입고일'] || '') >= ymd);
-    } catch (e) { return []; }
-  }
-  function top(list, key, n) {
-    const m = {}; list.forEach(x => { const v = String(x[key] || '').trim(); if (v) m[v] = (m[v] || 0) + 1; });
-    return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0]);
-  }
-  function setModel(v) { const m = el('f-모델명'); m.value = v; m.dispatchEvent(new Event('input', { bubbles: true })); try { applyModelSuggestion('f', false); } catch (e) {} markActive(); }
-  function setPrice(v) { const p = el('f-매입가'); p.value = String(v); try { formatMoneyInputV371(p); } catch (e) {} markActive(); }
-  function addPrice(v) { const p = el('f-매입가'); let cur = 0; try { cur = Number(moneyValueV371('f-매입가')) || 0; } catch (e) {} setPrice(cur + v); }
-  function markActive() {
-    const mv = (el('f-모델명') || {}).value || ''; let pv = 0; try { pv = Number(moneyValueV371('f-매입가')) || 0; } catch (e) {}
-    document.querySelectorAll('#u2-model-chips button').forEach(b => b.classList.toggle('active', b.dataset.v === mv));
-    document.querySelectorAll('#u2-price-chips button').forEach(b => b.classList.toggle('active', Number(b.dataset.v) === pv));
-  }
-  function chipsHtml(id, vals, label) { return '<div class="u2-chips" id="' + id + '">' + vals.map(v => '<button type="button" class="u2-chip" data-v="' + String(v).replace(/"/g, '&quot;') + '">' + label(v) + '</button>').join('') + '</div>'; }
   function won(v) { v = Number(v); return v >= 10000 && v % 10000 === 0 ? (v / 10000) + '만' : v.toLocaleString(); }
-
+  function curPrice() { try { return Number(moneyValueV371('f-매입가')) || 0; } catch (e) { return 0; } }
+  function setPrice(v) { const p = el('f-매입가'); p.value = v ? String(v) : ''; try { formatMoneyInputV371(p); } catch (e) {} mark(); }
+  function setBrand(b) { const s = el('f-브랜드'); s.value = b; s.dispatchEvent(new Event('change', { bubbles: true })); mark(); }
+  function mark() {
+    const b = (el('f-브랜드') || {}).value || '', pv = curPrice();
+    document.querySelectorAll('#u2-brand button').forEach(x => x.classList.toggle('active', x.dataset.b === b));
+    document.querySelectorAll('#u2-price-chips button').forEach(x => x.classList.toggle('active', Number(x.dataset.v) === pv));
+  }
   function build() {
     const body = document.querySelector('#modal-add .modal-body');
-    if (!body || body.dataset.u2) return;
-    body.dataset.u2 = '1';
-    const gModel = grp('f-모델명'), gPrice = grp('f-매입가'), btn = body.querySelector('button.btn-primary');
-    const rest = [...body.children].filter(c => c !== gModel && c !== gPrice && c !== btn);
+    if (!body || body.dataset.u2 === '2') return;
+    body.dataset.u2 = '2';
+    const gModel = grp('f-모델명'), gPrice = grp('f-매입가'), gSup = grp('f-매입처'), gMemo = grp('f-메모');
+    const btn = body.querySelector('button.btn-primary');
+    // 브랜드 select는 "더 입력"에 숨김 보관(버튼과 같은 값)
+    const keep = [gModel, gPrice, gSup, gMemo, btn];
     const more = document.createElement('div'); more.id = 'u2-more'; more.className = 'u2-more';
-    rest.forEach(c => more.appendChild(c));
+    [...body.querySelectorAll(':scope > *')].forEach(c => { if (!keep.includes(c)) more.appendChild(c); });
+    // 매입처·메모가 form-row 안에 있으면 꺼냄
+    [gSup, gMemo].forEach(g => { if (g && g.parentElement && g.parentElement.classList.contains('form-row')) { const row = g.parentElement; row.parentElement && row.parentElement.insertBefore(g, row); } });
+    more.querySelectorAll('.form-row').forEach(r => { if (!r.children.length) r.remove(); });
+    gPrice.classList.remove('inline-field');
+    const brandBox = document.createElement('div'); brandBox.className = 'form-group';
+    brandBox.innerHTML = '<label class="form-label">브랜드</label><div class="u2-brand" id="u2-brand">' + BRANDS.map(x => '<button type="button" data-b="' + x[1] + '">' + x[0] + '</button>').join('') + '</div>';
+    const priceBox = document.createElement('div'); priceBox.id = 'u2-price-box';
+    priceBox.innerHTML = '<div class="u2-prices" id="u2-price-chips">' + PRICES.map(v => '<button type="button" data-v="' + v + '">' + won(v) + '</button>').join('') + '</div>' +
+      '<div class="u2-add">' + [10000, 50000, 100000].map(v => '<button type="button" data-add="' + v + '">+' + won(v) + '</button>').join('') + '<button type="button" class="clear" data-clear="1">지우기</button></div>';
     const toggle = document.createElement('button'); toggle.type = 'button'; toggle.id = 'u2-more-toggle'; toggle.className = 'u2-more-toggle'; toggle.textContent = '더 입력 ▾';
     toggle.onclick = () => { const open = more.classList.toggle('open'); toggle.textContent = open ? '접기 ▴' : '더 입력 ▾'; };
-    gPrice.classList.remove('inline-field');
-    const modelBox = document.createElement('div'); modelBox.id = 'u2-model-box';
-    const priceBox = document.createElement('div'); priceBox.id = 'u2-price-box';
     body.innerHTML = '';
-    body.appendChild(gModel); body.appendChild(modelBox);
-    body.appendChild(gPrice); body.appendChild(priceBox);
-    body.appendChild(btn); body.appendChild(toggle); body.appendChild(more);
-    el('f-모델명').addEventListener('input', markActive);
-    el('f-매입가').addEventListener('input', markActive);
+    [brandBox, gModel, gPrice, priceBox, gSup, gMemo, btn, toggle, more].forEach(n => n && body.appendChild(n));
+    el('f-매입가').addEventListener('input', mark);
+    el('f-브랜드').addEventListener('change', mark);
+    el('f-모델명').addEventListener('input', () => setTimeout(mark, 50));
     body.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.closest('#u2-model-chips')) setModel(b.dataset.v);
+      if (b.closest('#u2-brand')) setBrand(b.dataset.b);
       else if (b.closest('#u2-price-chips')) setPrice(Number(b.dataset.v));
-      else if (b.dataset.add) addPrice(Number(b.dataset.add));
-      else if (b.dataset.clear) { setPrice(''); el('f-매입가').value = ''; markActive(); }
+      else if (b.dataset.add) setPrice(curPrice() + Number(b.dataset.add));
+      else if (b.dataset.clear) setPrice(0);
     });
   }
-  function fill() {
+  function onOpen() {
     build();
-    const r = recent(90);
-    const models = top(r, '모델명', 8);
-    const prices = top(r, '매입가', 6).map(Number).filter(v => v > 0).sort((a, b) => a - b);
-    el('u2-model-box').innerHTML = models.length ? chipsHtml('u2-model-chips', models, v => v) : '';
-    el('u2-price-box').innerHTML = (prices.length ? chipsHtml('u2-price-chips', prices, won) : '') +
-      '<div class="u2-add">' + [10000, 50000, 100000].map(v => '<button type="button" class="u2-addbtn" data-add="' + v + '">+' + won(v) + '</button>').join('') + '<button type="button" class="u2-addbtn clear" data-clear="1">지우기</button></div>';
+    const sup = el('f-매입처'); if (sup && !sup.value) sup.value = '매장';
     const more = el('u2-more'), tg = el('u2-more-toggle'); if (more) { more.classList.remove('open'); tg.textContent = '더 입력 ▾'; }
-    markActive();
+    mark();
   }
-  // 입고 창 열 때마다 버튼 새로 계산(지금 앱 openAddModal 그대로 부른 뒤)
   const origOpen = window.openAddModal;
-  if (typeof origOpen === 'function') window.openAddModal = function () { const r = origOpen.apply(this, arguments); try { fill(); } catch (e) { console.error('[u2 addform]', e); } return r; };
+  if (typeof origOpen === 'function') window.openAddModal = function () { const r = origOpen.apply(this, arguments); try { onOpen(); } catch (e) { console.error('[u2 addform]', e); } return r; };
   const css = document.createElement('style'); css.textContent =
-    '#modal-add .u2-chips{display:flex;flex-wrap:wrap;gap:10px;margin:-6px 0 22px}' +
-    '#modal-add .u2-chip{height:58px;padding:0 22px;border:1px solid #C9DAFF;background:var(--blue2);color:var(--blue);border-radius:999px;font-size:24px;font-weight:900;white-space:nowrap;cursor:pointer}' +
-    '#modal-add .u2-chip.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
-    '#modal-add .u2-add{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 26px}' +
-    '#modal-add .u2-addbtn{height:62px;border:1px solid var(--line);background:var(--surface);color:var(--text2);border-radius:18px;font-size:24px;font-weight:900;cursor:pointer}' +
-    '#modal-add .u2-addbtn.clear{color:#98A2B3;font-size:20px}' +
-    '#modal-add .u2-chip:active,#modal-add .u2-addbtn:active{transform:scale(.97)}' +
-    '#modal-add .u2-more-toggle{display:block;width:100%;margin:18px 0 6px;height:64px;border:0;background:transparent;color:var(--text2);font-size:24px;font-weight:800;cursor:pointer}' +
+    '#modal-add .u2-brand{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}' +
+    '#modal-add .u2-brand button{height:84px;border:2px solid var(--line);background:var(--surface);color:var(--text);border-radius:22px;font-size:32px;font-weight:900;cursor:pointer}' +
+    '#modal-add .u2-brand button.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
+    '#modal-add .u2-prices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-4px 0 12px}' +
+    '#modal-add .u2-prices button{height:88px;border:2px solid #C9DAFF;background:var(--blue2);color:var(--blue);border-radius:22px;font-size:34px;font-weight:900;cursor:pointer}' +
+    '#modal-add .u2-prices button.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
+    '#modal-add .u2-add{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 26px}' +
+    '#modal-add .u2-add button{height:80px;border:2px solid var(--line);background:var(--surface);color:var(--text2);border-radius:22px;font-size:30px;font-weight:900;cursor:pointer}' +
+    '#modal-add .u2-add button.clear{color:#98A2B3;font-size:26px}' +
+    '#modal-add .u2-brand button:active,#modal-add .u2-prices button:active,#modal-add .u2-add button:active{transform:scale(.97)}' +
+    '#modal-add .u2-more-toggle{display:block;width:100%;margin:18px 0 6px;height:64px;border:0;background:transparent;color:var(--text2);font-size:26px;font-weight:800;cursor:pointer}' +
     '#modal-add .u2-more{display:none}#modal-add .u2-more.open{display:block}' +
     '#modal-add #f-모델명,#modal-add #f-매입가{font-size:30px;font-weight:800}';
   document.head.appendChild(css);
