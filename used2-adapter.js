@@ -127,24 +127,7 @@
     return res;
   }
   window.__USED2 = { load, rpc, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
-  // 운영 표시(12/2 실사용 전환): LIVE면 "시험 데이터" 표 숨김, LOCKED면 저장 막힘 안내, TEST면 그대로
-  // 12/2 깜빡임 수정: 표는 기본 숨김. 마지막 모드를 기억해 두고 TEST·LOCKED일 때만 보임. 확인 실패면 숨긴 채로.
-  const MODE_KEY = 'used2-last-mode';
-  function applyModeTag(mode) {
-    const tag = document.getElementById('used2-testtag');
-    if (!tag) return;
-    if (mode === 'LOCKED') { tag.style.display = ''; tag.textContent = '저장 막힘 · 지금은 예전 앱에서 저장'; tag.style.background = '#b91c1c'; tag.style.color = '#fff'; }
-    else if (mode === 'TEST') { tag.style.display = ''; tag.textContent = '시험 데이터'; tag.style.background = ''; tag.style.color = ''; }
-    else tag.style.display = 'none';
-  }
-  async function refreshMode() {
-    try { APP_MODE = String(await rpc('used_t2_write_mode', {}) || 'TEST'); } catch (e) { return; }
-    try { localStorage.setItem(MODE_KEY, APP_MODE); } catch (e) {}
-    applyModeTag(APP_MODE);
-  }
-  function initModeTag() { let m = ''; try { m = localStorage.getItem(MODE_KEY) || ''; } catch (e) {} if (m) applyModeTag(m); refreshMode(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initModeTag); else initModeTag();
-  setInterval(refreshMode, 300000);
+
 
   function findManageId(rowNum, opts) {
     if (String(rowNum).charAt(0) === 'R') throw new Error('반품된 판매 기록이라 여기서 바꿀 수 없습니다. 기기는 재고 목록에서 찾아 주세요.');
@@ -194,10 +177,13 @@
   // 지금 앱 서버처럼: 저장이 확실히 안 된 업무 거부(다른 창에서 먼저 바뀜·관리번호 불일치 등)는 retrySafe로 돌려줘서
   // 화면이 "이전 저장 결과 확인" 대기에 걸리지 않게 함. 네트워크 오류·요청번호 충돌은 지금처럼 오류(대기 유지, 같은 요청번호로 재시도 안전).
   const SAFE_REJECT = /다른 창에서 먼저 바뀌었습니다|관리번호 불일치|없는 관리번호|관리번호 중복|없는 현금성 ID|관리번호가 없습니다|반품된 판매 기록/;
+  // 되돌리기(DB write_mode=LOCKED) 때: 저장 안 됨이 확실하니 대기 없이 안내만 (12/2 종훈: 표시 대신 저장 누를 때 알림)
+  const LOCKED_RE = /새 앱 저장이 막혀/;
+  const LOCKED_MSG = '저장 막힘 · 지금은 예전 앱(구글 앱)에서 저장해 주세요';
   async function call(name, args) {
     if (MUTATIONS[name]) {
       try { return await MUTATIONS[name].apply(null, args); }
-      catch (e) { const msg = String((e && e.message) || e); if (SAFE_REJECT.test(msg)) return { status: 'error', retrySafe: true, message: msg }; throw e; }
+      catch (e) { const msg = String((e && e.message) || e); if (LOCKED_RE.test(msg)) return { status: 'error', retrySafe: true, message: LOCKED_MSG }; if (SAFE_REJECT.test(msg)) return { status: 'error', retrySafe: true, message: msg }; throw e; }
     }
     if (typeof server[name] !== 'function') throw new Error('새 앱에서 아직 준비 안 된 기능: ' + name);
     await load(false);
