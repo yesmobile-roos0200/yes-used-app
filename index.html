@@ -13444,6 +13444,8 @@ function openChoicePicker_(selectEl){
 html body .modal-sheet { max-height: 92dvh; }
 html body #modal-detail .modal-sheet { max-height: 96dvh !important; }
 html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
+/* used2-hide-missing: 상세 창에서 비어 있는 줄(미입력)은 안 보이게 — 용량·색상·IMEI·메모 등 (종훈 요청 12/1). 정보 수정 창은 그대로 전부 보임 */
+html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
 <script src="used2-addform.js?v=20261201-5"></script>
 <div id="used2-testtag">시험 데이터</div>
