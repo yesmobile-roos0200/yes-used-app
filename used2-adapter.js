@@ -9,7 +9,7 @@
   const SB_URL = 'https://mveldownctofvhwcgnzz.supabase.co';
   const SB_KEY = 'sb_publishable_FLXtDN6cTA-blmsQU78B-Q_YbEYapeO';
   const AUTH_KEY = 'yes-ai-board-auth';
-  const APP_MODE = 'TEST'; // 시험 단계: 시험 표만 사용
+  let APP_MODE = 'TEST'; // DB 설정(used_t2_settings.write_mode)에서 읽음: TEST 시험 · LIVE 실사용 · LOCKED 저장 막힘
 
   function readSession() { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { return null; } }
   function saveSession(s) {
@@ -31,7 +31,7 @@
       box.id = 'used2-login';
       box.innerHTML = '<div style="position:fixed;inset:0;background:#f5f6f8;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:inherit">' +
         '<form style="background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.08);width:300px;display:flex;flex-direction:column;gap:10px">' +
-        '<b style="font-size:17px">중고관리 (새 앱 · 시험)</b>' +
+        '<b style="font-size:17px">중고관리 (새 앱)</b>' +
         '<input name="e" type="email" placeholder="이메일" autocomplete="username" style="padding:10px;border:1px solid #ddd;border-radius:8px">' +
         '<input name="p" type="password" placeholder="비밀번호" autocomplete="current-password" style="padding:10px;border:1px solid #ddd;border-radius:8px">' +
         '<button style="padding:11px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700">로그인</button>' +
@@ -126,7 +126,18 @@
     }
     return res;
   }
-  window.__USED2 = { load, rpc, data: () => DATA, server, mode: APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
+  window.__USED2 = { load, rpc, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
+  // 운영 표시(12/2 실사용 전환): LIVE면 "시험 데이터" 표 숨김, LOCKED면 저장 막힘 안내, TEST면 그대로
+  async function refreshMode() {
+    try { APP_MODE = String(await rpc('used_t2_write_mode', {}) || 'TEST'); } catch (e) { return; }
+    const tag = document.getElementById('used2-testtag');
+    if (!tag) return;
+    if (APP_MODE === 'LIVE') { tag.style.display = 'none'; }
+    else if (APP_MODE === 'LOCKED') { tag.style.display = ''; tag.textContent = '저장 막힘 · 지금은 예전 앱에서 저장'; tag.style.background = '#b91c1c'; tag.style.color = '#fff'; }
+    else { tag.style.display = ''; tag.textContent = '시험 데이터'; }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshMode); else refreshMode();
+  setInterval(refreshMode, 300000);
 
   function findManageId(rowNum, opts) {
     if (String(rowNum).charAt(0) === 'R') throw new Error('반품된 판매 기록이라 여기서 바꿀 수 없습니다. 기기는 재고 목록에서 찾아 주세요.');
