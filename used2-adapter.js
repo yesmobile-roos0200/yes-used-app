@@ -128,15 +128,22 @@
   }
   window.__USED2 = { load, rpc, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
   // 운영 표시(12/2 실사용 전환): LIVE면 "시험 데이터" 표 숨김, LOCKED면 저장 막힘 안내, TEST면 그대로
-  async function refreshMode() {
-    try { APP_MODE = String(await rpc('used_t2_write_mode', {}) || 'TEST'); } catch (e) { return; }
+  // 12/2 깜빡임 수정: 표는 기본 숨김. 마지막 모드를 기억해 두고 TEST·LOCKED일 때만 보임. 확인 실패면 숨긴 채로.
+  const MODE_KEY = 'used2-last-mode';
+  function applyModeTag(mode) {
     const tag = document.getElementById('used2-testtag');
     if (!tag) return;
-    if (APP_MODE === 'LIVE') { tag.style.display = 'none'; }
-    else if (APP_MODE === 'LOCKED') { tag.style.display = ''; tag.textContent = '저장 막힘 · 지금은 예전 앱에서 저장'; tag.style.background = '#b91c1c'; tag.style.color = '#fff'; }
-    else { tag.style.display = ''; tag.textContent = '시험 데이터'; }
+    if (mode === 'LOCKED') { tag.style.display = ''; tag.textContent = '저장 막힘 · 지금은 예전 앱에서 저장'; tag.style.background = '#b91c1c'; tag.style.color = '#fff'; }
+    else if (mode === 'TEST') { tag.style.display = ''; tag.textContent = '시험 데이터'; tag.style.background = ''; tag.style.color = ''; }
+    else tag.style.display = 'none';
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshMode); else refreshMode();
+  async function refreshMode() {
+    try { APP_MODE = String(await rpc('used_t2_write_mode', {}) || 'TEST'); } catch (e) { return; }
+    try { localStorage.setItem(MODE_KEY, APP_MODE); } catch (e) {}
+    applyModeTag(APP_MODE);
+  }
+  function initModeTag() { let m = ''; try { m = localStorage.getItem(MODE_KEY) || ''; } catch (e) {} if (m) applyModeTag(m); refreshMode(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initModeTag); else initModeTag();
   setInterval(refreshMode, 300000);
 
   function findManageId(rowNum, opts) {
