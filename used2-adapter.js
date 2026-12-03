@@ -159,6 +159,12 @@
       const updates = { '판매상태': '재고중', '판매일': '', '판매가': '', '판매처': '', '결제방식': '', '마진': '' };
       return MUTATIONS.appUpdate(updates, rowNum, opts);
     },
+    // 교환(12/3 종훈 ⑫): 반품 1건 + 판매 1건 한 묶음
+    async appExchange(data, opts) {
+      data = data || {};
+      const j = await rpc('used_t2_exchange', { p: { request_id: reqId(opts), return_manage_id: data.return_manage_id, new_manage_id: data.new_manage_id, diff: data.diff } });
+      return withInitial(Object.assign({ status: 'success', requestId: reqId(opts) }, j));
+    },
     async appAddCashIncome(data, opts) {
       const j = await rpc('used_t2_cash_save', { p: { request_id: reqId(opts), action: 'cash_add', fields: data || {} } });
       return withInitial({ status: 'success', id: j.cash_id, requestId: reqId(opts) });
