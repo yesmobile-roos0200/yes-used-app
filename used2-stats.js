@@ -52,7 +52,8 @@
   function host(screenId) {
     const scr = document.getElementById(screenId); if (!scr) return null;
     let h = scr.querySelector(':scope > .u2v');
-    if (!h) { [...scr.children].forEach(c => c.classList.add('u2v-hidden')); h = document.createElement('div'); h.className = 'u2v'; scr.prepend(h); }
+    if (!h) { h = document.createElement('div'); h.className = 'u2v'; scr.prepend(h); }
+    [...scr.children].forEach(c => { if (c !== h) { c.classList.add('u2v-hidden'); c.style.setProperty('display', 'none', 'important'); } });
     return h;
   }
   function itemRow(x, right, sub) {
