@@ -87,7 +87,7 @@
         '입고일': '', // 입고는 실제 기기 행에서만 셈(이 행은 원래 판매 기록용)
         '판매처': t.sold_to || '', '결제방식': t.pay_method || '',
         '메모': ((base['메모'] ? base['메모'] + ' ' : '') + '(' + t.kind + ' ' + t.return_date + ')').trim(),
-        _rowNum: 'R' + t.id, _returned: true, _returnId: t.id
+        _rowNum: 'R' + t.id, _returned: true, _returnId: t.id, _returnKind: t.kind, _returnDate: t.return_date
       });
     });
   }
