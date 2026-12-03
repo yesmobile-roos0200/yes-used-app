@@ -7,7 +7,7 @@
   'use strict';
   const css = document.createElement('style');
   css.textContent = [
-    '.u2v{padding-bottom:40px}.u2v-hidden{display:none!important}',
+    '.u2v{padding-bottom:40px}.u2v-hidden{display:none!important}#screen-all>:not(.u2v),#screen-stats>:not(.u2v){display:none!important}',
     '.u2v .u2-title{font-size:27px;font-weight:950;color:#101828;letter-spacing:-.75px;margin:26px 2px 12px;display:flex;justify-content:space-between;align-items:center}',
     '.u2v .u2-title small{font-size:21px;font-weight:850;color:#667085}',
     '.u2v .u2-card{background:#fff;border:1px solid #E4EAF3;border-radius:24px;overflow:hidden;box-shadow:0 10px 28px rgba(16,24,40,.055)}',
