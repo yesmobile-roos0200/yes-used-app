@@ -5,16 +5,15 @@
 (function () {
   'use strict';
   try { MUTATION_NAMES_V36.add('appExchange'); } catch (e) {}
+  // 12/3 종훈: 판매 처리 창과 같은 크기·여백·버튼 → 상세 창 안에 앱 기본 칸(form-label·form-input·btn-sell·btn-ghost)으로 그림
   const css = document.createElement('style');
-  css.textContent = '#ex-wrap{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}' +
-    '#ex-box{background:#fff;width:100%;max-width:980px;max-height:92dvh;border-radius:22px 22px 0 0;padding:22px;display:flex;flex-direction:column;gap:14px;font-size:26px}' +
-    '#ex-box h3{margin:0;font-size:32px}#ex-q{font-size:26px;padding:14px;border:1px solid #d1d5db;border-radius:14px}' +
-    '#ex-list{overflow:auto;max-height:38dvh;border:1px solid #eef0f3;border-radius:14px}' +
-    '.ex-it{padding:14px 16px;border-bottom:1px solid #f1f3f6;display:flex;justify-content:space-between;gap:10px}.ex-it.on{background:#eef2ff;font-weight:700}' +
-    '.ex-row{display:flex;gap:10px;align-items:center}.ex-sg{padding:14px 18px;border-radius:14px;border:1px solid #d1d5db;background:#fff;font-size:26px}.ex-sg.on{background:#2563eb;color:#fff;border-color:#2563eb}' +
-    '#ex-diff{flex:1;font-size:28px;padding:14px;border:1px solid #d1d5db;border-radius:14px;text-align:right}' +
-    '#ex-sum{font-size:26px;color:#374151}.ex-btns{display:flex;gap:10px}.ex-btns button{flex:1;padding:18px;border-radius:16px;border:0;font-size:28px;font-weight:700}' +
-    '#ex-save{background:#2563eb;color:#fff}#ex-save:disabled{opacity:.4}#ex-cancel{background:#f1f5f9}';
+  css.textContent = '#ex-list{display:flex;flex-direction:column;gap:12px;max-height:46dvh;overflow:auto;margin-bottom:8px}' +
+    '.ex-it{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:88px;padding:0 22px;border:2px solid #e1e7f0;border-radius:25px;background:#fafbff;font-size:27px;font-weight:850;color:#101828;text-align:left;width:100%}' +
+    '.ex-it span:last-child{color:#4b5563;font-weight:800}.ex-it.on{border-color:#2563eb;background:#eef2ff;color:#1d4ed8}' +
+    '.ex-sgs{display:flex;gap:12px;margin-bottom:12px}.ex-sg{flex:1;height:88px;border-radius:25px;border:2px solid #e1e7f0;background:#fafbff;font-size:29px;font-weight:900;color:#4b5563}' +
+    '.ex-sg.on{border-color:#2563eb;background:#2563eb;color:#fff}' +
+    '#ex-sum{font-size:27px;font-weight:850;color:#101828;margin:18px 2px 22px;line-height:1.5}#ex-sum b{color:#00a875}' +
+    '#ex-save:disabled{opacity:.4}';
   document.head.appendChild(css);
   const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
 
@@ -37,36 +36,41 @@
     const back = Object.assign({}, currentItem);
     const stock = (allData || []).filter(x => String(x['판매상태'] || '재고중') === '재고중' && x['관리번호'] !== back['관리번호']);
     let pick = null, sign = 1;
-    const w = document.createElement('div'); w.id = 'ex-wrap';
-    w.innerHTML = '<div id="ex-box"><h3>교환 · ' + (back['모델명'] || '') + ' ' + won(back['판매가']) + '</h3>' +
-      '<input id="ex-q" placeholder="새 폰 검색">' + '<div id="ex-list"></div>' +
-      '<div class="ex-row"><button class="ex-sg on" data-s="1">+받음</button><button class="ex-sg" data-s="-1">−돌려줌</button><input id="ex-diff" inputmode="numeric" placeholder="차액"></div>' +
-      '<div id="ex-sum"></div><div class="ex-btns"><button id="ex-cancel">닫기</button><button id="ex-save" disabled>저장</button></div></div>';
-    document.body.appendChild(w);
-    const list = w.querySelector('#ex-list'), q = w.querySelector('#ex-q'), diffEl = w.querySelector('#ex-diff'), sum = w.querySelector('#ex-sum'), save = w.querySelector('#ex-save');
+    const title = document.getElementById('detail-title'), body = document.getElementById('detail-body');
+    if (title) title.textContent = '교환 · ' + (back['모델명'] || '');
+    body.innerHTML = '<div class="form-divider">돌려받는 폰 ' + won(back['판매가']) + '</div>' +
+      '<div class="form-group"><label class="form-label">새 폰</label><input class="form-input" id="ex-q" placeholder="검색" autocomplete="off"></div>' +
+      '<div id="ex-list"></div>' +
+      '<div class="form-group"><label class="form-label">차액</label><div class="ex-sgs"><button type="button" class="ex-sg on" data-s="1">+ 받음</button><button type="button" class="ex-sg" data-s="-1">− 돌려줌</button></div>' +
+      '<input class="form-input" id="ex-diff" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></div>' +
+      '<div id="ex-sum"></div>' +
+      '<button class="btn-sell" id="ex-save" disabled>교환 저장</button><button class="btn-ghost" id="ex-back">뒤로</button>';
+    const list = body.querySelector('#ex-list'), q = body.querySelector('#ex-q'), diffEl = body.querySelector('#ex-diff'), sum = body.querySelector('#ex-sum'), save = body.querySelector('#ex-save');
     const diff = () => sign * (parseInt(String(diffEl.value).replace(/[^0-9]/g, ''), 10) || 0);
     function render() {
       const k = q.value.trim().toLowerCase();
-      list.innerHTML = stock.filter(x => !k || [x['모델명'], x['브랜드'], x['색상'], x['용량'], x['관리번호']].join(' ').toLowerCase().includes(k)).slice(0, 80)
-        .map(x => '<div class="ex-it' + (pick && pick['관리번호'] === x['관리번호'] ? ' on' : '') + '" data-id="' + x['관리번호'] + '"><span>' + (x['모델명'] || '') + ' ' + (x['용량'] || '') + '</span><span>' + won(x['매입가']) + '</span></div>').join('');
+      const rows = stock.filter(x => !k || [x['모델명'], x['브랜드'], x['색상'], x['용량'], x['관리번호']].join(' ').toLowerCase().includes(k));
+      const shown = pick && !rows.some(x => x['관리번호'] === pick['관리번호']) ? [pick].concat(rows) : rows;
+      list.innerHTML = shown.slice(0, 60).map(x => '<button type="button" class="ex-it' + (pick && pick['관리번호'] === x['관리번호'] ? ' on' : '') + '" data-id="' + x['관리번호'] + '"><span>' + (x['모델명'] || '') + (x['용량'] ? ' ' + x['용량'] : '') + '</span><span>' + won(x['매입가']) + '</span></button>').join('');
       upd();
     }
     function upd() {
+      const v = String(diffEl.value).replace(/[^0-9]/g, '');
+      if (diffEl.value !== (v ? Number(v).toLocaleString('ko-KR') : '')) diffEl.value = v ? Number(v).toLocaleString('ko-KR') : '';
       const price = Number(back['판매가'] || 0) + diff();
-      sum.textContent = pick ? ((pick['모델명'] || '') + ' 판매가 ' + won(price) + ' · 마진 ' + won(price - Number(pick['매입가'] || 0))) : '';
+      sum.innerHTML = pick ? ((pick['모델명'] || '') + ' 판매가 ' + won(price) + '<br>마진 <b>' + won(price - Number(pick['매입가'] || 0)) + '</b>') : '';
       save.disabled = !pick || price <= 0;
     }
     list.onclick = e => { const it = e.target.closest('.ex-it'); if (!it) return; pick = stock.find(x => x['관리번호'] === it.dataset.id); render(); };
     q.oninput = render; diffEl.oninput = upd;
-    w.querySelectorAll('.ex-sg').forEach(b => b.onclick = () => { sign = Number(b.dataset.s); w.querySelectorAll('.ex-sg').forEach(x => x.classList.toggle('on', x === b)); upd(); });
-    w.querySelector('#ex-cancel').onclick = () => w.remove();
+    body.querySelectorAll('.ex-sg').forEach(b => b.onclick = () => { sign = Number(b.dataset.s); body.querySelectorAll('.ex-sg').forEach(x => x.classList.toggle('on', x === b)); upd(); });
+    body.querySelector('#ex-back').onclick = () => { try { openDetail(encodeURIComponent(JSON.stringify(back))); } catch (e) { closeModal('modal-detail'); } };
     save.onclick = async () => {
       if (!pick) return;
       if (typeof beginAction === 'function' && !beginAction('sell', '교환 저장 중', save)) return;
       try {
         const json = await gsRun('appExchange', { return_manage_id: back['관리번호'], new_manage_id: pick['관리번호'], diff: diff() }, {});
         if (json && json.status === 'success') {
-          w.remove();
           try { closeModal('modal-detail'); } catch (e) {}
           await refreshInitialAfterMutation('교환 완료', json);
         } else throw new Error((json && json.message) || '교환 실패');
@@ -74,6 +78,7 @@
       finally { if (typeof endAction === 'function') endAction('sell', save); }
     };
     render();
+    try { body.scrollTop = 0; } catch (e) {}
   }
   window.__USED2_EXCHANGE = { openExchange };
 })();
