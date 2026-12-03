@@ -1,0 +1,195 @@
+/* 중고관리앱 새 앱 · 통계·관리 탭 새로 짜기 (12/3 종훈 "취합해서 진행", #115 화면안, 중고앱 담당 Claude)
+ * 통계: 이번 달 한 줄 · 고가 장기재고 · 6개월 막대 · 90일 모델 TOP5 · 반품/교환 · 손볼 것
+ * 관리: 상태 3줄 · 상태별 대수 · 반품/교환/매입취소/숨김 내역 + 재고복구 · 월별 CSV
+ * 숫자: 월 합계는 DB used_t2_stats(= 읽기 API summary와 같은 계산), 목록은 새 앱 데이터.
+ */
+(function () {
+  'use strict';
+  const css = document.createElement('style');
+  css.textContent = [
+    '.u2v{padding-bottom:40px}.u2v-hidden{display:none!important}',
+    '.u2v .u2-title{font-size:27px;font-weight:950;color:#101828;letter-spacing:-.75px;margin:26px 2px 12px;display:flex;justify-content:space-between;align-items:center}',
+    '.u2v .u2-title small{font-size:21px;font-weight:850;color:#667085}',
+    '.u2v .u2-card{background:#fff;border:1px solid #E4EAF3;border-radius:24px;overflow:hidden;box-shadow:0 10px 28px rgba(16,24,40,.055)}',
+    '.u2v .u2-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
+    '.u2v .u2-kpi{background:#fff;border:1px solid #E4EAF3;border-radius:28px;min-height:150px;padding:20px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 26px rgba(16,24,40,.055)}',
+    '.u2v .u2-kpi b{font-size:40px;font-weight:950;color:#101828;letter-spacing:-1.1px;white-space:nowrap}.u2v .u2-kpi span{font-size:23px;font-weight:950;color:#667085}',
+    '.u2v .u2-kpi.blue b{color:#5865F2}.u2v .u2-kpi.green b{color:#00A86B}.u2v .u2-kpi.red b{color:#E5484D}',
+    '.u2v .u2-line{display:flex;flex-wrap:wrap;gap:10px 22px;padding:18px 24px;font-size:24px;font-weight:850;color:#475467}.u2v .u2-line b{color:#101828;font-weight:950}',
+    '.u2v .u2-row{width:100%;min-height:86px;border:0;border-bottom:1px solid #E7ECF4;background:#fff;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;font:inherit;cursor:pointer}',
+    '.u2v .u2-row:last-child{border-bottom:0}.u2v .u2-row .t{font-size:25px;font-weight:950;color:#101828;letter-spacing:-.6px}.u2v .u2-row .s{font-size:20px;font-weight:850;color:#667085;margin-top:6px}',
+    '.u2v .u2-row .r{display:flex;align-items:center;gap:12px;flex:0 0 auto;font-size:24px;font-weight:950;color:#101828}',
+    '.u2v .u2-badge{min-width:54px;height:39px;padding:0 14px;border-radius:999px;background:#EEF0FF;color:#4F46E5;font-size:21px;font-weight:950;display:inline-flex;align-items:center;justify-content:center}',
+    '.u2v .u2-badge.red{background:#FEE2E2;color:#B91C1C}.u2v .u2-badge.amber{background:#FEF3C7;color:#B45309}.u2v .u2-badge.green{background:#DCFCE7;color:#15803D}',
+    '.u2v .u2-chips{display:flex;gap:10px;padding:16px 24px 0}.u2v .u2-chip{height:56px;padding:0 20px;border-radius:999px;border:2px solid #E1E7F0;background:#FAFBFF;font-size:23px;font-weight:950;color:#4B5563}',
+    '.u2v .u2-bars{display:flex;align-items:flex-end;gap:14px;height:300px;padding:28px 22px 10px}',
+    '.u2v .u2-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px}',
+    '.u2v .u2-bar .v{font-size:20px;font-weight:950;color:#101828;white-space:nowrap}.u2v .u2-bar .b{width:70%;background:linear-gradient(180deg,#6D7CFF,#4F46E5);border-radius:12px 12px 4px 4px;min-height:4px}',
+    '.u2v .u2-bar.past .b{background:#C7CDF8}.u2v .u2-bar .m{font-size:21px;font-weight:900;color:#667085}.u2v .u2-bar .c{font-size:19px;font-weight:850;color:#98A2B3}',
+    '.u2v .u2-h{padding:14px 24px}.u2v .u2-h .n{display:flex;justify-content:space-between;font-size:24px;font-weight:950;color:#101828;margin-bottom:8px}.u2v .u2-h .n span{color:#667085;font-weight:850;font-size:21px}',
+    '.u2v .u2-h .track{height:22px;background:#F2F4F7;border-radius:11px;overflow:hidden}.u2v .u2-h .fill{height:100%;background:linear-gradient(90deg,#00A86B,#34D399);border-radius:11px}',
+    '.u2v .u2-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}',
+    '.u2v .u2-mini{background:#fff;border:1px solid #E4EAF3;border-radius:22px;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 26px rgba(16,24,40,.055)}',
+    '.u2v .u2-mini span{font-size:22px;font-weight:950;color:#667085}.u2v .u2-mini b{font-size:34px;font-weight:950;color:#101828}',
+    '.u2v .u2-btn{height:64px;padding:0 22px;border-radius:20px;border:0;background:#EEF2FF;color:#4338CA;font-size:23px;font-weight:950}',
+    '.u2v .u2-empty{padding:26px 24px;font-size:23px;font-weight:850;color:#98A2B3}',
+    '.u2v .u2-sel{height:64px;border-radius:20px;border:2px solid #E1E7F0;background:#FAFBFF;font-size:24px;font-weight:900;padding:0 16px}'
+  ].join('');
+  document.head.appendChild(css);
+
+  const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
+  const man = n => (typeof fmtShort === 'function' ? fmtShort(n) : Math.round(Number(n || 0) / 10000) + '만');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
+  const days = (d) => { if (!d) return 0; const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00+09:00'); return isNaN(t) ? 0 : Math.floor((Date.parse(today() + 'T00:00:00+09:00') - t) / 86400e3); };
+  const PRICE_OPTS = [300000, 500000, 800000, 1000000], DAY_OPTS = [30, 45, 60, 90];
+  const cfg = () => { try { return Object.assign({ price: 500000, days: 30 }, JSON.parse(localStorage.getItem('u2-highage') || '{}')); } catch (e) { return { price: 500000, days: 30 }; } };
+  const setCfg = c => { try { localStorage.setItem('u2-highage', JSON.stringify(c)); } catch (e) {} };
+  let STATS = null, open = {};
+
+  async function getData() { await window.__USED2.load(false); return window.__USED2.data(); }
+  async function getStats(force) { if (!STATS || force) STATS = await window.__USED2.rpc('used_t2_stats', { p: { months: 6 } }); return STATS; }
+  function host(screenId) {
+    const scr = document.getElementById(screenId); if (!scr) return null;
+    let h = scr.querySelector(':scope > .u2v');
+    if (!h) { [...scr.children].forEach(c => c.classList.add('u2v-hidden')); h = document.createElement('div'); h.className = 'u2v'; scr.prepend(h); }
+    return h;
+  }
+  function itemRow(x, right, sub) {
+    return '<button class="u2-row" onclick="openDetail(\'' + encodeItem(x) + '\')"><span><div class="t">' + esc((x['브랜드'] || '') + ' ' + (x['모델명'] || '')) + '</div>' +
+      (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</span><span class="r">' + right + '</span></button>';
+  }
+  function mirrorState(st) {
+    let m = null; try { m = st.mirror ? JSON.parse(st.mirror) : null; } catch (e) {}
+    const h = Number(new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 13));
+    if (!m) return { label: '확인 안 됨', cls: 'amber' };
+    if (m.ok === false) return { label: '실패', cls: 'red', m };
+    const age = (Date.now() - Date.parse(m.at)) / 60000;
+    if (h >= 2 && h < 7) return { label: '새벽 쉼', cls: '', m };
+    if (age > 5 || Number(st.last_event_id || 0) > Number(m.last || 0) + 0 && age > 3) return { label: '지연', cls: 'amber', m };
+    return { label: '정상', cls: 'green', m };
+  }
+  const hm = iso => { if (!iso) return '-'; const d = new Date(Date.parse(iso) + 9 * 3600e3).toISOString(); return d.slice(5, 10).replace('-', '/') + ' ' + d.slice(11, 16); };
+
+  // ───────── 통계 ─────────
+  async function renderStats(force) {
+    const h = host('screen-stats'); if (!h) return;
+    if (!h.innerHTML) h.innerHTML = '<div class="u2-empty">불러오는 중</div>';
+    let S, D;
+    try { [S, D] = await Promise.all([getStats(force), getData()]); } catch (e) { h.innerHTML = '<div class="u2-empty">불러오지 못했습니다: ' + esc(e.message) + '</div>'; return; }
+    const mons = S.months || [], cur = mons[mons.length - 1] || {};
+    const items = D.items || [], stock = items.filter(x => String(x['판매상태'] || '재고중') === '재고중');
+    const c = cfg();
+    const high = stock.filter(x => Number(x['매입가'] || 0) >= c.price && days(x['입고일']) >= c.days).sort((a, b) => days(b['입고일']) - days(a['입고일']));
+    const ym = String(cur.month || today().slice(0, 7));
+    const rets = (D.returns || []).filter(t => String(t.return_date || '').slice(0, 7) === ym);
+    const noCap = stock.filter(x => !String(x['용량'] || '').trim()), zeroBuy = stock.filter(x => !Number(x['매입가'] || 0));
+    const ms = mirrorState(S.status || {});
+    const maxV = Math.max(1, ...mons.map(m => Math.abs(Number(m.total_income_after_returns || 0))));
+    const top = S.top5 || [], topMax = Math.max(1, ...top.map(t => t.cnt));
+    const inc = Number(cur.total_income_after_returns || 0);
+    let html = '';
+    html += '<div class="u2-title">' + Number(ym.slice(5, 7)) + '월 <small>오늘 ' + (S.today ? S.today.sold_count : 0) + '대 · 마진 ' + won(S.today ? S.today.net_margin : 0) + '</small></div>';
+    html += '<div class="u2-kpis"><div class="u2-kpi blue"><span>판매</span><b>' + (cur.sold_count || 0) + '대</b></div>' +
+      '<div class="u2-kpi"><span>판매금액</span><b>' + man(cur.sold_amount) + '</b></div>' +
+      '<div class="u2-kpi ' + (inc >= 0 ? 'green' : 'red') + '"><span>중고수익</span><b>' + man(inc) + '</b></div></div>';
+    html += '<div class="u2-card" style="margin-top:12px"><div class="u2-line"><span>순마진 <b>' + won(cur.net_margin) + '</b></span>' +
+      (Number(cur.return_count || 0) ? '<span>반품 <b>' + cur.return_count + '건 −' + Number(cur.return_recovered || 0).toLocaleString('ko-KR') + '</b></span>' : '') +
+      '<span>매입 <b>' + (cur.buy_count || 0) + '대 · ' + man(cur.buy_amount) + '</b></span></div></div>';
+    // 손볼 것
+    const fix = [];
+    if (noCap.length) fix.push(['용량 빈칸', noCap.length + '대', 'amber', 'cap']);
+    if (zeroBuy.length) fix.push(['매입가 0원', zeroBuy.length + '대', 'red', 'zero']);
+    if (ms.cls === 'red' || ms.cls === 'amber') fix.push(['시트 거울 ' + ms.label, hm(ms.m && ms.m.at), ms.cls, '']);
+    if (fix.length) {
+      html += '<div class="u2-title">손볼 것</div><div class="u2-card">' + fix.map(f => '<button class="u2-row" data-open="' + f[3] + '"><span class="t">' + f[0] + '</span><span class="r"><span class="u2-badge ' + f[2] + '">' + f[1] + '</span></span></button>' +
+        (open[f[3]] ? (f[3] === 'cap' ? noCap : zeroBuy).map(x => itemRow(x, won(x['매입가']), x['입고일'])).join('') : '')).join('') + '</div>';
+    }
+    // 고가 장기재고
+    html += '<div class="u2-title">고가 장기재고</div><div class="u2-card"><div class="u2-chips"><button class="u2-chip" data-k="price">' + (c.price / 10000) + '만↑</button><button class="u2-chip" data-k="days">' + c.days + '일↑</button></div>' +
+      '<button class="u2-row" data-open="high"><span class="t">' + high.length + '대</span><span class="r">' + won(high.reduce((a, x) => a + Number(x['매입가'] || 0), 0)) + '</span></button>' +
+      (open.high ? high.map(x => itemRow(x, won(x['매입가']), days(x['입고일']) + '일')).join('') : '') + '</div>';
+    // 반품·교환
+    if (rets.length) {
+      html += '<div class="u2-title">반품·교환</div><div class="u2-card"><button class="u2-row" data-open="ret"><span class="t">' + rets.length + '건</span><span class="r">−' + rets.reduce((a, t) => a + Number(t.recovered || 0), 0).toLocaleString('ko-KR') + '</span></button>' +
+        (open.ret ? rets.map(t => { const x = items.find(i => String(i['관리번호']).toUpperCase() === String(t.manage_id).toUpperCase()) || {}; return '<div class="u2-row"><span><div class="t">' + esc((x['모델명'] || t.manage_id) + ' · ' + t.kind) + '</div><div class="s">판매 ' + esc(t.orig_sold_date || '') + ' → ' + esc(t.return_date) + '</div></span><span class="r">−' + Number(t.recovered || 0).toLocaleString('ko-KR') + '</span></div>'; }).join('') : '') + '</div>';
+    }
+    // 6개월 막대
+    html += '<div class="u2-title">6개월 <small>반품 뺀 중고수익 · 판매 대수</small></div><div class="u2-card"><div class="u2-bars">' + mons.map(m => {
+      const v = Number(m.total_income_after_returns || 0); const pct = Math.max(2, Math.round(Math.abs(v) / maxV * 100));
+      return '<div class="u2-bar' + (m.source === 'past' ? ' past' : '') + '"><div class="v">' + man(v) + '</div><div class="b" style="height:' + pct + '%"></div><div class="m">' + Number(String(m.month).slice(5, 7)) + '월</div><div class="c">' + (m.sold_count || 0) + '대</div></div>';
+    }).join('') + '</div></div>';
+    // TOP5
+    html += '<div class="u2-title">90일 많이 판 모델</div><div class="u2-card">' + (top.length ? top.map(t => '<div class="u2-h"><div class="n">' + esc(t.model) + '<span>' + t.cnt + '대 · 평균 ' + won(t.avg_margin) + '</span></div><div class="track"><div class="fill" style="width:' + Math.round(t.cnt / topMax * 100) + '%"></div></div></div>').join('') : '<div class="u2-empty">없음</div>') + '</div>';
+    h.innerHTML = html;
+    h.querySelectorAll('[data-open]').forEach(b => { if (!b.dataset.open) return; b.onclick = () => { open[b.dataset.open] = !open[b.dataset.open]; renderStats(false); }; });
+    h.querySelectorAll('.u2-chip').forEach(b => b.onclick = () => { const cc = cfg(); if (b.dataset.k === 'price') cc.price = PRICE_OPTS[(PRICE_OPTS.indexOf(cc.price) + 1) % PRICE_OPTS.length]; else cc.days = DAY_OPTS[(DAY_OPTS.indexOf(cc.days) + 1) % DAY_OPTS.length]; setCfg(cc); renderStats(false); });
+  }
+
+  // ───────── 관리 ─────────
+  async function renderAdmin(force) {
+    const h = host('screen-all'); if (!h) return;
+    if (!h.innerHTML) h.innerHTML = '<div class="u2-empty">불러오는 중</div>';
+    let S, D;
+    try { [S, D] = await Promise.all([getStats(force), getData()]); } catch (e) { h.innerHTML = '<div class="u2-empty">불러오지 못했습니다: ' + esc(e.message) + '</div>'; return; }
+    const st = S.status || {}, ms = mirrorState(st);
+    let bk = null; try { bk = st.backup ? JSON.parse(st.backup) : null; } catch (e) {}
+    const items = D.items || [];
+    const by = {}; items.forEach(x => { const k = String(x['판매상태'] || '재고중'); by[k] = (by[k] || 0) + 1; });
+    const order = ['재고중', '판매완료', '매입취소', '숨김', '반품', '보류', '폐기'];
+    const cancel = items.filter(x => x['판매상태'] === '매입취소'), hidden = items.filter(x => x['판매상태'] === '숨김');
+    const rets = (D.returns || []).slice().sort((a, b) => Number(b.id) - Number(a.id));
+    let html = '<div class="u2-title">상태</div><div class="u2-card">' +
+      '<div class="u2-row"><span class="t">마지막 저장</span><span class="r">' + hm(st.last_saved_at) + '</span></div>' +
+      '<div class="u2-row"><span class="t">시트 거울</span><span class="r"><span class="u2-badge ' + ms.cls + '">' + ms.label + '</span>' + (ms.m ? hm(ms.m.at) : '') + '</span></div>' +
+      '<div class="u2-row"><span class="t">DB 백업</span><span class="r">' + (bk ? hm(bk.at) : '-') + '</span></div></div>';
+    html += '<div class="u2-title">상태별</div><div class="u2-grid">' + order.filter(k => by[k] || k === '재고중' || k === '판매완료').map(k => '<div class="u2-mini"><span>' + k + '</span><b>' + (by[k] || 0) + '</b></div>').join('') + '</div>';
+    const sect = (key, title, list, rowFn) => '<div class="u2-title">' + title + '</div><div class="u2-card"><button class="u2-row" data-open="' + key + '"><span class="t">' + list.length + '건</span><span class="r">' + (open[key] ? '접기' : '보기') + '</span></button>' + (open[key] ? list.slice(0, 100).map(rowFn).join('') : '') + '</div>';
+    html += sect('a-ret', '반품·교환', rets, t => { const x = items.find(i => String(i['관리번호']).toUpperCase() === String(t.manage_id).toUpperCase()) || {}; return '<div class="u2-row"><span><div class="t">' + esc((x['모델명'] || t.manage_id) + ' · ' + t.kind) + '</div><div class="s">판매 ' + esc(t.orig_sold_date || '') + ' ' + won(t.sold_price) + ' → ' + esc(t.return_date) + '</div></span><span class="r">−' + Number(t.recovered || 0).toLocaleString('ko-KR') + '</span></div>'; });
+    const restoreRow = x => '<div class="u2-row"><span onclick="openDetail(\'' + encodeItem(x) + '\')"><div class="t">' + esc((x['브랜드'] || '') + ' ' + (x['모델명'] || '')) + '</div><div class="s">' + esc(x['입고일'] || '') + ' · ' + won(x['매입가']) + '</div></span><span class="r"><button class="u2-btn" data-restore="' + esc(x['관리번호']) + '">재고복구</button></span></div>';
+    html += sect('a-cancel', '매입취소', cancel, restoreRow);
+    html += sect('a-hidden', '숨김', hidden, restoreRow);
+    const months = []; for (let i = 0; i < 12; i++) { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+    html += '<div class="u2-title">월별 CSV</div><div class="u2-card"><div class="u2-row"><select class="u2-sel" id="u2-csv-m">' + months.map(m => '<option>' + m + '</option>').join('') + '</select><button class="u2-btn" id="u2-csv">내려받기</button></div></div>';
+    h.innerHTML = html;
+    h.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { open[b.dataset.open] = !open[b.dataset.open]; renderAdmin(false); });
+    h.querySelectorAll('[data-restore]').forEach(b => b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const x = items.find(i => i['관리번호'] === b.dataset.restore); if (!x) return;
+      if (!confirm((x['모델명'] || '') + ' 재고로 되돌릴까요?')) return;
+      try {
+        const json = await gsRun('appRestoreStatus', x._rowNum, '재고중', { expectedManageId: x['관리번호'] });
+        if (!json || json.status !== 'success') throw new Error((json && json.message) || '재고복구 실패');
+        await refreshInitialAfterMutation('재고복구 완료', json); STATS = null; renderAdmin(true);
+      } catch (e) { if (typeof handleError === 'function') handleError('재고복구 실패', e); else alert(e.message); }
+    });
+    const csvBtn = h.querySelector('#u2-csv'); if (csvBtn) csvBtn.onclick = () => downloadCsv(h.querySelector('#u2-csv-m').value, D);
+  }
+
+  function downloadCsv(ym, D) {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = [['구분', '날짜', '관리번호', '브랜드', '모델명', '용량', '매입가', '판매가', '마진', '판매처', '결제방식', '메모']];
+    (D.items || []).forEach(x => {
+      if (String(x['입고일'] || '').slice(0, 7) === ym && !['매입취소'].includes(x['판매상태'])) rows.push(['매입', x['입고일'], x['관리번호'], x['브랜드'], x['모델명'], x['용량'], x['매입가'], '', '', x['매입처'], '', x['메모']]);
+      if (x['판매상태'] === '판매완료' && String(x['판매일'] || '').slice(0, 7) === ym) rows.push(['판매', x['판매일'], x['관리번호'], x['브랜드'], x['모델명'], x['용량'], x['매입가'], x['판매가'], Number(x['판매가'] || 0) - Number(x['매입가'] || 0), x['판매처'], x['결제방식'], x['메모']]);
+    });
+    (D.returns || []).forEach(t => {
+      if (String(t.orig_sold_date || '').slice(0, 7) === ym) rows.push(['판매(반품됨)', t.orig_sold_date, t.manage_id, '', '', '', t.buy_price, t.sold_price, Number(t.sold_price || 0) - Number(t.buy_price || 0), t.sold_to, t.pay_method, t.kind + ' ' + t.return_date]);
+      if (String(t.return_date || '').slice(0, 7) === ym) rows.push([t.kind === '교환' ? '교환 환수' : '반품 환수', t.return_date, t.manage_id, '', '', '', '', '', -Number(t.recovered || 0), '', '', '원래 판매 ' + (t.orig_sold_date || '')]);
+    });
+    (D.cash || []).forEach(c => { if (String(c['날짜'] || '').slice(0, 7) === ym && String(c['상태'] || '정상') === '정상') rows.push(['현금성', c['날짜'], c['ID'], '', c['분류'], c['내용'], '', c['금액'], c['금액'], '', c['결제방식'], c['메모']]); });
+    const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '중고_' + ym + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // 화면 연결: 통계 탭 = loadPastStatsData 대신, 관리 탭 = switchTab('all') 뒤
+  window.loadPastStatsData = function (force) { renderStats(!!force); };
+  const origSwitch = window.switchTab;
+  if (typeof origSwitch === 'function') window.switchTab = function (tab) {
+    let r; try { r = origSwitch.apply(this, arguments); } catch (e) { console.warn('[u2 switchTab]', e); }
+    if (tab === 'all') renderAdmin(true);
+    return r;
+  };
+  // 통계·관리 탭 이름은 그대로
+  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv };
+})();
