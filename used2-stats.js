@@ -44,12 +44,14 @@
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
   const days = (d) => { if (!d) return 0; const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00+09:00'); return isNaN(t) ? 0 : Math.floor((Date.parse(today() + 'T00:00:00+09:00') - t) / 86400e3); };
   const PRICE_OPTS = [300000, 500000, 800000, 1000000], DAY_OPTS = [30, 45, 60, 90];
-  const cfg = () => { try { return Object.assign({ price: 500000, days: 30 }, JSON.parse(localStorage.getItem('u2-highage') || '{}')); } catch (e) { return { price: 500000, days: 30 }; } };
-  const setCfg = c => { try { localStorage.setItem('u2-highage', JSON.stringify(c)); } catch (e) {} };
+  // 12/5 (#124): 고가 장기재고 기준은 DB 설정 하나(used_t2_settings 'highage') — 월간 탭도 같은 값을 읽음
+  let HIGH = { price: 500000, days: 30 };
+  const cfg = () => Object.assign({ price: 500000, days: 30 }, HIGH);
+  const setCfg = c => { HIGH = { price: c.price, days: c.days }; window.__USED2.rpc('used_t2_set_highage', { p_price: c.price, p_days: c.days }).catch(e => console.warn('[u2 highage]', e)); };
   let STATS = null, open = {};
 
   async function getData() { await window.__USED2.load(false); return window.__USED2.data(); }
-  async function getStats(force) { if (!STATS || force) STATS = await window.__USED2.rpc('used_t2_stats', { p: { months: 6 } }); return STATS; }
+  async function getStats(force) { if (!STATS || force) { STATS = await window.__USED2.rpc('used_t2_stats', { p: { months: 6 } }); if (STATS && STATS.highage) HIGH = { price: Number(STATS.highage.price) || 500000, days: Number(STATS.highage.days) || 30 }; } return STATS; }
   function host(screenId) {
     const scr = document.getElementById(screenId); if (!scr) return null;
     let h = scr.querySelector(':scope > .u2v');
@@ -195,5 +197,24 @@
     return r;
   };
   // 통계·관리 탭 이름은 그대로
+  // 12/5 (#124): 관리번호로 상세 바로 열기 — https://yesmobile-roos0200.github.io/yes-used-app/?item=YS-... (월간 탭 고가 재고 줄에서 연결)
+  (function openItemFromUrl() {
+    let id = ''; try { id = String(new URLSearchParams(location.search).get('item') || '').trim().toUpperCase(); } catch (e) {}
+    if (!id) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries++;
+      try {
+        const D = window.__USED2 && window.__USED2.data();
+        const ready = D && D.items && D.items.length && typeof openDetail === 'function' && typeof allData !== 'undefined' && allData.length;
+        if (!ready) { if (tries > 60) clearInterval(timer); return; }
+        clearInterval(timer);
+        const x = D.items.find(i => String(i['관리번호'] || '').toUpperCase() === id);
+        if (!x) { if (typeof showToast === 'function') showToast('기기를 찾지 못했습니다: ' + id); return; }
+        openDetail(encodeItem(x));
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      } catch (e) { clearInterval(timer); console.warn('[u2 item]', e); }
+    }, 500);
+  })();
   window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv };
 })();
