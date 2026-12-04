@@ -73,6 +73,10 @@
         if (json && json.status === 'success') {
           try { closeModal('modal-detail'); } catch (e) {}
           await refreshInitialAfterMutation('교환 완료', json);
+          // 12/4 첫 실제 교환: 판매 처리와 같게 판매·손익 탭 목록도 바로 다시 불러옴
+          try { if (document.getElementById('screen-sold')?.classList.contains('active')) await loadSoldData(); } catch (e) { console.warn('[exchange] sold reload', e); }
+          try { if (document.getElementById('screen-profit')?.classList.contains('active')) await loadProfitData(); } catch (e) {}
+          try { prefetchScheduled = false; schedulePrefetch(); } catch (e) {}
         } else throw new Error((json && json.message) || '교환 실패');
       } catch (e) { if (typeof handleError === 'function') handleError('교환 실패', e); else alert(e.message); }
       finally { if (typeof endAction === 'function') endAction('sell', save); }
