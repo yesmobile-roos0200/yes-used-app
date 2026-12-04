@@ -160,6 +160,8 @@
       const x = items.find(i => i['관리번호'] === b.dataset.restore); if (!x) return;
       if (!confirm((x['모델명'] || '') + ' 재고로 되돌릴까요?')) return;
       try {
+        // 지금 상태(매입취소·숨김)를 같이 보내서 두 번 복구·다른 창 변경을 막음(DB expected_status)
+        try { window.currentItem = Object.assign({}, x); } catch (e) {}
         const json = await gsRun('appRestoreStatus', x._rowNum, '재고중', { expectedManageId: x['관리번호'] });
         if (!json || json.status !== 'success') throw new Error((json && json.message) || '재고복구 실패');
         await refreshInitialAfterMutation('재고복구 완료', json); STATS = null; renderAdmin(true);
