@@ -13537,7 +13537,7 @@ function openChoicePicker_(selectEl){
   window.lockSearchV91_ = lockSearchV91_;
   window.unlockSearchV91_ = unlockSearchV91_;
 
-  ['pointerdown','touchstart','mousedown'].forEach(function(ev){
+  ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){
     document.addEventListener(ev, function(e){
       var t = e.target;
       if(!t || SEARCH_IDS_V91.indexOf(t.id) < 0) return;
