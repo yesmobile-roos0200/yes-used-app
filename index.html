@@ -13454,11 +13454,9 @@ function openChoicePicker_(selectEl){
    - 사용자가 화면을 직접 만지기 전에는 초기 로드·pageshow·visible 직후 0~500ms 사이에 잡히는 포커스도 되돌린다.
    - 사용자가 직접 검색창을 누른 뒤에는 정상 입력되도록 손대지 않는다. */
 (function(){
-  var userTouched = false;
   var lastGestureAt = 0;
-  var initAt = Date.now();
 
-  function markUserTouched(){ userTouched = true; lastGestureAt = Date.now(); }
+  function markUserTouched(){ lastGestureAt = Date.now(); }
   ['pointerdown','touchstart','mousedown','keydown'].forEach(function(ev){
     document.addEventListener(ev, markUserTouched, { capture:true, passive:true });
   });
@@ -13483,15 +13481,17 @@ function openChoicePicker_(selectEl){
   });
   // 스크립트 실행 시점에 이미 로드가 끝나 있던 경우
   if(document.readyState !== 'loading') guardKeyboard('init');
+  // 뒤로가기·앞으로가기로 다시 볼 때(bfcache 복원 포함)
+  window.addEventListener('popstate', function(){ guardKeyboard('popstate'); });
 
-  // 사용자가 만지지 않은 채로 포커스가 들어오는 경우(브라우저 복원)만 초기 구간에서 되돌린다.
+  // 사용자가 직접 눌러서 생긴 포커스가 아니라면(브라우저 탭 복원·bfcache 복원·프로그램 포커스) 즉시 되돌린다.
+  // 이러면 visibilitychange·pageshow가 안 오는 경우에도 키보드가 저절로 올라오지 않는다.
   document.addEventListener('focusin', function(e){
     var el = e.target;
     if(!isTypingFieldV90_(el)) return;
-    if(userTouched) return;
-    if(Date.now() - initAt > 3000) return;
+    if(Date.now() - lastGestureAt < 800) return;
     setTimeout(function(){
-      if(el === document.activeElement && !userTouched){
+      if(el === document.activeElement){
         try{ el.blur(); }catch(err){}
       }
     }, 0);
