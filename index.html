@@ -12121,6 +12121,14 @@ function emptyState(icon,text){ return `<div class="empty-state"><div class="emp
 function isTypingFieldV90_(el){
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable === true);
 }
+function isTextEntryV90_(el){
+  if(!el) return false;
+  if(el.isContentEditable === true) return true;
+  if(el.tagName === 'TEXTAREA') return true;
+  if(el.tagName !== 'INPUT') return false;
+  var t = (el.type || 'text').toLowerCase();
+  return ['text','search','tel','url','email','password','number','date','datetime-local','month','time','week'].indexOf(t) >= 0;
+}
 function blurActiveFieldV90_(){
   var el = document.activeElement;
   if(!isTypingFieldV90_(el)) return false;
@@ -13457,7 +13465,7 @@ function openChoicePicker_(selectEl){
   var lastGestureAt = 0;
 
   function markUserTouched(){ lastGestureAt = Date.now(); }
-  ['pointerdown','touchstart','mousedown','keydown'].forEach(function(ev){
+  ['pointerdown','touchstart','mousedown','keydown','click'].forEach(function(ev){
     document.addEventListener(ev, markUserTouched, { capture:true, passive:true });
   });
 
@@ -13488,7 +13496,7 @@ function openChoicePicker_(selectEl){
   // 이러면 visibilitychange·pageshow가 안 오는 경우에도 키보드가 저절로 올라오지 않는다.
   document.addEventListener('focusin', function(e){
     var el = e.target;
-    if(!isTypingFieldV90_(el)) return;
+    if(!isTextEntryV90_(el)) return;
     if(Date.now() - lastGestureAt < 800) return;
     setTimeout(function(){
       if(el === document.activeElement){
