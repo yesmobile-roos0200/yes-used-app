@@ -83,6 +83,8 @@
     .search-box{width:100%;height:42px;border:1px solid var(--line);background:var(--surface);border-radius:14px;color:var(--text);font-size:14px;font-weight:700;outline:none;padding:0 12px 0 36px;box-shadow:0 3px 10px rgba(17,24,39,.025);-webkit-appearance:none}
     .search-box::placeholder{color:var(--text3);font-weight:600}
     .search-box:focus{border-color:#9DB7FF;box-shadow:0 0 0 3px rgba(37,99,235,.09)}
+    /* V91: 검색창은 기본이 readonly 잠금 — 잠겨 있어도 흰 배경·커서 모양은 일반 검색창과 똑같이 */
+    .search-box[readonly]{background:var(--surface);color:var(--text);cursor:text;opacity:1}
     .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text3)}
 
     .list-controls{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -9318,7 +9320,7 @@ body.sold-active .fab{display:flex !important;}
       </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" placeholder="모델명 · 브랜드 · 색상 검색" id="search-stock" oninput="debouncedRender('stock', renderStock)">
+        <input class="search-box" type="text" placeholder="모델명 · 브랜드 · 색상 검색" id="search-stock" readonly oninput="debouncedRender('stock', renderStock)">
       </div>
       <div class="section-header">
         <span class="section-title">현재 재고</span>
@@ -9345,7 +9347,7 @@ body.sold-active .fab{display:flex !important;}
       </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
+        <input class="search-box" type="text" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" readonly oninput="debouncedRender('sold', renderSold)">
       </div>
       <div class="section-header">
         <span class="section-title" id="sold-section-title">이번달 판매완료</span>
@@ -13504,6 +13506,84 @@ function openChoicePicker_(selectEl){
       }
     }, 0);
   }, true);
+})();
+
+/* V91: 검색창 readonly 잠금 — 키보드 팝업 원천 차단 (종훈 요청 12/6)
+   - 평소엔 #search-stock / #search-sold 가 readonly 라서 OS·삼성 키보드가 커서를 잡아도 입력칸이 아니다 → 키보드가 올라올 수 없다.
+   - 사용자가 검색창을 직접 터치/클릭한 그 순간(pointerdown·touchstart·mousedown, 브라우저 기본 포커스보다 먼저 실행)에만 잠금을 풀어 첫 터치 한 번에 커서·키보드가 정상 동작하게 한다.
+   - 포커스가 빠지거나(blur), 탭을 바꾸거나(switchTab), 페이지가 복원/다시 보일 때(pageshow·visibilitychange)에는 blur 후 다시 readonly 로 잠근다. */
+(function(){
+  var SEARCH_IDS_V91 = ['search-stock', 'search-sold'];
+
+  function searchElV91_(id){ return document.getElementById(id); }
+
+  function lockSearchV91_(){
+    SEARCH_IDS_V91.forEach(function(id){
+      var el = searchElV91_(id);
+      if(!el) return;
+      if(el === document.activeElement){ try{ el.blur(); }catch(e){} }
+      el.readOnly = true;
+    });
+  }
+
+  function unlockSearchV91_(el){
+    if(!el) return;
+    if(el.readOnly) el.readOnly = false;
+    // 터치 한 번에 커서가 들어가도록 직접 포커스까지 걸어준다(사용자 조작 안에서 실행되므로 키보드도 정상).
+    try{ el.focus({ preventScroll: true }); }
+    catch(e){ try{ el.focus(); }catch(e2){} }
+  }
+
+  window.lockSearchV91_ = lockSearchV91_;
+  window.unlockSearchV91_ = unlockSearchV91_;
+
+  ['pointerdown','touchstart','mousedown'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      var t = e.target;
+      if(!t || SEARCH_IDS_V91.indexOf(t.id) < 0) return;
+      unlockSearchV91_(t);
+    }, { capture: true, passive: true });
+  });
+
+  // 검색창에서 포커스가 빠지면 바로 다시 잠근다.
+  SEARCH_IDS_V91.forEach(function(id){
+    var el = searchElV91_(id);
+    if(!el) return;
+    el.addEventListener('blur', function(){ el.readOnly = true; });
+    el.addEventListener('focusout', function(){
+      setTimeout(function(){
+        if(el !== document.activeElement) el.readOnly = true;
+      }, 0);
+    });
+    // 사용자가 누른 게 아닌데(브라우저 탭 복원 등) 잠긴 채로 포커스가 잡히면 즉시 되돌린다.
+    el.addEventListener('focus', function(){
+      if(el.readOnly){ try{ el.blur(); }catch(e){} }
+    });
+    // 첫 터치가 포커스를 못 잡았으면 손을 뗄 때 한 번 더 잡아준다.
+    el.addEventListener('touchend', function(){
+      if(el.readOnly) return;
+      if(document.activeElement === el) return;
+      try{ el.focus({ preventScroll: true }); }catch(e){}
+    });
+  });
+
+  // 탭 전환·페이지 복원·백그라운드 복귀 때는 무조건 잠근다.
+  var originalSwitchTabV91_ = window.switchTab;
+  if(typeof originalSwitchTabV91_ === 'function'){
+    window.switchTab = function(){
+      lockSearchV91_();
+      var result = originalSwitchTabV91_.apply(this, arguments);
+      lockSearchV91_();
+      setTimeout(lockSearchV91_, 0);
+      return result;
+    };
+  }
+  window.addEventListener('pageshow', function(){ lockSearchV91_(); });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') lockSearchV91_();
+  });
+  document.addEventListener('DOMContentLoaded', function(){ lockSearchV91_(); });
+  if(document.readyState !== 'loading') lockSearchV91_();
 })();
 
 </script>
