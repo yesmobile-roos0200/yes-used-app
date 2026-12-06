@@ -13455,24 +13455,24 @@ function openChoicePicker_(selectEl){
    - 사용자가 직접 검색창을 누른 뒤에는 정상 입력되도록 손대지 않는다. */
 (function(){
   var userTouched = false;
+  var lastGestureAt = 0;
   var initAt = Date.now();
-  var GUARD_MS = 600;
 
-  function markUserTouched(){ userTouched = true; }
+  function markUserTouched(){ userTouched = true; lastGestureAt = Date.now(); }
   ['pointerdown','touchstart','mousedown','keydown'].forEach(function(ev){
     document.addEventListener(ev, markUserTouched, { capture:true, passive:true });
   });
 
-  function blurFieldNow(onlyBeforeTouch){
-    if(onlyBeforeTouch && userTouched) return false;
-    return blurActiveFieldV90_();
-  }
-
   function guardKeyboard(reason){
-    blurFieldNow(false);
-    // 모바일 크롬이 bfcache 복원·초기 렌더 직후 늦게 포커스를 되살리는 경우 대비
-    [50, 150, 250, 400, GUARD_MS].forEach(function(ms){
-      setTimeout(function(){ blurFieldNow(true); }, ms);
+    var startedAt = Date.now();
+    blurActiveFieldV90_();
+    // 모바일 크롬·탭 복원은 이벤트 직후 focus()를 다시 걸어 blur를 되돌리는 경우가 있어 잠깐 더 지켜본다.
+    // 단, 복원 직후 사용자가 직접 화면을 만졌다면(그 순간부터는 정상 입력) 손대지 않는다.
+    [50, 150, 250, 400, 600].forEach(function(ms){
+      setTimeout(function(){
+        if(lastGestureAt >= startedAt) return;
+        blurActiveFieldV90_();
+      }, ms);
     });
   }
 
