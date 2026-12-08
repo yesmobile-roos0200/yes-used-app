@@ -83,8 +83,6 @@
     .search-box{width:100%;height:42px;border:1px solid var(--line);background:var(--surface);border-radius:14px;color:var(--text);font-size:14px;font-weight:700;outline:none;padding:0 12px 0 36px;box-shadow:0 3px 10px rgba(17,24,39,.025);-webkit-appearance:none}
     .search-box::placeholder{color:var(--text3);font-weight:600}
     .search-box:focus{border-color:#9DB7FF;box-shadow:0 0 0 3px rgba(37,99,235,.09)}
-    /* V91: 검색창은 기본이 readonly 잠금 — 잠겨 있어도 흰 배경·커서 모양은 일반 검색창과 똑같이 */
-    .search-box[readonly]{background:var(--surface);color:var(--text);cursor:text;opacity:1}
     .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text3)}
 
     .list-controls{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -9320,7 +9318,7 @@ body.sold-active .fab{display:flex !important;}
       </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" placeholder="모델명 · 브랜드 · 색상 검색" id="search-stock" readonly oninput="debouncedRender('stock', renderStock)">
+        <input class="search-box" type="text" placeholder="모델명 · 브랜드 · 색상 검색" id="search-stock" oninput="debouncedRender('stock', renderStock)">
       </div>
       <div class="section-header">
         <span class="section-title">현재 재고</span>
@@ -9347,7 +9345,7 @@ body.sold-active .fab{display:flex !important;}
       </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" readonly oninput="debouncedRender('sold', renderSold)">
+        <input class="search-box" type="text" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
       </div>
       <div class="section-header">
         <span class="section-title" id="sold-section-title">이번달 판매완료</span>
@@ -12119,29 +12117,7 @@ function statsBar(items){
   ).join('')}</div>`;
 }
 function emptyState(icon,text){ return `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-text">${text}</div></div>`; }
-/* V90: 앱 실행·탭 복원 시 검색창에 저절로 포커스가 잡혀 키보드가 올라오는 문제 방지 (종훈 요청 12/6) */
-function isTypingFieldV90_(el){
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable === true);
-}
-function isTextEntryV90_(el){
-  if(!el) return false;
-  if(el.isContentEditable === true) return true;
-  if(el.tagName === 'TEXTAREA') return true;
-  if(el.tagName !== 'INPUT') return false;
-  var t = (el.type || 'text').toLowerCase();
-  return ['text','search','tel','url','email','password','number','date','datetime-local','month','time','week'].indexOf(t) >= 0;
-}
-function blurActiveFieldV90_(){
-  var el = document.activeElement;
-  if(!isTypingFieldV90_(el)) return false;
-  try{ el.blur(); }catch(e){}
-  if(isTypingFieldV90_(document.activeElement)){
-    try{ document.activeElement.blur(); }catch(e){}
-  }
-  return true;
-}
 function switchTab(tab){
-  blurActiveFieldV90_();
   document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
 
@@ -13460,132 +13436,6 @@ function openChoicePicker_(selectEl){
   mo.observe(document.body, { childList:true, subtree:true });
 })();
 
-/* V90: 실행·탭 복원·화면 전환 때 검색창 자동 포커스로 삼성 키보드가 올라오는 문제 방지.
-   - 사용자가 화면을 직접 만지기 전에는 초기 로드·pageshow·visible 직후 0~500ms 사이에 잡히는 포커스도 되돌린다.
-   - 사용자가 직접 검색창을 누른 뒤에는 정상 입력되도록 손대지 않는다. */
-(function(){
-  var lastGestureAt = 0;
-
-  function markUserTouched(){ lastGestureAt = Date.now(); }
-  ['pointerdown','touchstart','mousedown','keydown','click'].forEach(function(ev){
-    document.addEventListener(ev, markUserTouched, { capture:true, passive:true });
-  });
-
-  function guardKeyboard(reason){
-    var startedAt = Date.now();
-    blurActiveFieldV90_();
-    // 모바일 크롬·탭 복원은 이벤트 직후 focus()를 다시 걸어 blur를 되돌리는 경우가 있어 잠깐 더 지켜본다.
-    // 단, 복원 직후 사용자가 직접 화면을 만졌다면(그 순간부터는 정상 입력) 손대지 않는다.
-    [50, 150, 250, 400, 600].forEach(function(ms){
-      setTimeout(function(){
-        if(lastGestureAt >= startedAt) return;
-        blurActiveFieldV90_();
-      }, ms);
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', function(){ guardKeyboard('domcontentloaded'); });
-  window.addEventListener('pageshow', function(){ guardKeyboard('pageshow'); });
-  document.addEventListener('visibilitychange', function(){
-    if(document.visibilityState === 'visible') guardKeyboard('visible');
-  });
-  // 스크립트 실행 시점에 이미 로드가 끝나 있던 경우
-  if(document.readyState !== 'loading') guardKeyboard('init');
-  // 뒤로가기·앞으로가기로 다시 볼 때(bfcache 복원 포함)
-  window.addEventListener('popstate', function(){ guardKeyboard('popstate'); });
-
-  // 사용자가 직접 눌러서 생긴 포커스가 아니라면(브라우저 탭 복원·bfcache 복원·프로그램 포커스) 즉시 되돌린다.
-  // 이러면 visibilitychange·pageshow가 안 오는 경우에도 키보드가 저절로 올라오지 않는다.
-  document.addEventListener('focusin', function(e){
-    var el = e.target;
-    if(!isTextEntryV90_(el)) return;
-    if(Date.now() - lastGestureAt < 800) return;
-    setTimeout(function(){
-      if(el === document.activeElement){
-        try{ el.blur(); }catch(err){}
-      }
-    }, 0);
-  }, true);
-})();
-
-/* V91: 검색창 readonly 잠금 — 키보드 팝업 원천 차단 (종훈 요청 12/6)
-   - 평소엔 #search-stock / #search-sold 가 readonly 라서 OS·삼성 키보드가 커서를 잡아도 입력칸이 아니다 → 키보드가 올라올 수 없다.
-   - 사용자가 검색창을 직접 터치/클릭한 그 순간(pointerdown·touchstart·mousedown, 브라우저 기본 포커스보다 먼저 실행)에만 잠금을 풀어 첫 터치 한 번에 커서·키보드가 정상 동작하게 한다.
-   - 포커스가 빠지거나(blur), 탭을 바꾸거나(switchTab), 페이지가 복원/다시 보일 때(pageshow·visibilitychange)에는 blur 후 다시 readonly 로 잠근다. */
-(function(){
-  var SEARCH_IDS_V91 = ['search-stock', 'search-sold'];
-
-  function searchElV91_(id){ return document.getElementById(id); }
-
-  function lockSearchV91_(){
-    SEARCH_IDS_V91.forEach(function(id){
-      var el = searchElV91_(id);
-      if(!el) return;
-      if(el === document.activeElement){ try{ el.blur(); }catch(e){} }
-      el.readOnly = true;
-    });
-  }
-
-  function unlockSearchV91_(el){
-    if(!el) return;
-    if(el.readOnly) el.readOnly = false;
-    // 터치 한 번에 커서가 들어가도록 직접 포커스까지 걸어준다(사용자 조작 안에서 실행되므로 키보드도 정상).
-    try{ el.focus({ preventScroll: true }); }
-    catch(e){ try{ el.focus(); }catch(e2){} }
-  }
-
-  window.lockSearchV91_ = lockSearchV91_;
-  window.unlockSearchV91_ = unlockSearchV91_;
-
-  ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){
-    document.addEventListener(ev, function(e){
-      var t = e.target;
-      if(!t || SEARCH_IDS_V91.indexOf(t.id) < 0) return;
-      unlockSearchV91_(t);
-    }, { capture: true, passive: true });
-  });
-
-  // 검색창에서 포커스가 빠지면 바로 다시 잠근다.
-  SEARCH_IDS_V91.forEach(function(id){
-    var el = searchElV91_(id);
-    if(!el) return;
-    el.addEventListener('blur', function(){ el.readOnly = true; });
-    el.addEventListener('focusout', function(){
-      setTimeout(function(){
-        if(el !== document.activeElement) el.readOnly = true;
-      }, 0);
-    });
-    // 사용자가 누른 게 아닌데(브라우저 탭 복원 등) 잠긴 채로 포커스가 잡히면 즉시 되돌린다.
-    el.addEventListener('focus', function(){
-      if(el.readOnly){ try{ el.blur(); }catch(e){} }
-    });
-    // 첫 터치가 포커스를 못 잡았으면 손을 뗄 때 한 번 더 잡아준다.
-    el.addEventListener('touchend', function(){
-      if(el.readOnly) return;
-      if(document.activeElement === el) return;
-      try{ el.focus({ preventScroll: true }); }catch(e){}
-    });
-  });
-
-  // 탭 전환·페이지 복원·백그라운드 복귀 때는 무조건 잠근다.
-  var originalSwitchTabV91_ = window.switchTab;
-  if(typeof originalSwitchTabV91_ === 'function'){
-    window.switchTab = function(){
-      lockSearchV91_();
-      var result = originalSwitchTabV91_.apply(this, arguments);
-      lockSearchV91_();
-      setTimeout(lockSearchV91_, 0);
-      return result;
-    };
-  }
-  window.addEventListener('pageshow', function(){ lockSearchV91_(); });
-  document.addEventListener('visibilitychange', function(){
-    if(document.visibilityState === 'visible') lockSearchV91_();
-  });
-  document.addEventListener('DOMContentLoaded', function(){ lockSearchV91_(); });
-  if(document.readyState !== 'loading') lockSearchV91_();
-})();
-
 </script>
 
 <style id="used2-fix-vh">
@@ -13598,6 +13448,6 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 </style>
 <script src="used2-addform.js?v=20261201-5"></script>
 <script src="used2-exchange.js?v=20261204-1"></script>
-<script src="used2-stats.js?v=20261205-1"></script>
+<script src="used2-stats.js?v=20261208-1"></script>
 </body>
 </html>

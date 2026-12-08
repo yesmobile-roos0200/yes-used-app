@@ -70,7 +70,8 @@
     if (m.ok === false) return { label: '실패', cls: 'red', m };
     const age = (Date.now() - Date.parse(m.at)) / 60000;
     if (h >= 2 && h < 7) return { label: '새벽 쉼', cls: '', m };
-    if (age > 5 || Number(st.last_event_id || 0) > Number(m.last || 0) + 0 && age > 3) return { label: '지연', cls: 'amber', m };
+    // 12/8: 거울이 5분 간격이라 마지막 성공 10분 넘거나, 미반영 기록이 있는데 8분 넘게 못 따라올 때만 지연
+    if (age > 10 || (Number(st.last_event_id || 0) > Number(m.last || 0) && age > 8)) return { label: '지연', cls: 'amber', m };
     return { label: '정상', cls: 'green', m };
   }
   const hm = iso => { if (!iso) return '-'; const d = new Date(Date.parse(iso) + 9 * 3600e3).toISOString(); return d.slice(5, 10).replace('-', '/') + ' ' + d.slice(11, 16); };
