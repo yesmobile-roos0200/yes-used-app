@@ -3,8 +3,8 @@
 <html lang="ko">
 <head>
 <!-- 중고관리앱 새 앱(12/2 실사용 전환) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
-<script src="server_v43.js?v=20261201-2"></script>
-<script src="used2-adapter.js?v=20261214-1"></script>
+<script src="server_v43.js?v=20261214-3"></script>
+<script src="used2-adapter.js?v=20261214-3"></script>
   <meta charset="UTF-8">
   <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
   <script>
@@ -9365,6 +9365,10 @@ body .fab .plus{color:#ffac6f!important}
         </select>
         </div>
       </div>
+      <div id="stock-retry" role="alert" hidden style="background:#fff;border-radius:16px;padding:18px;text-align:center;color:#183457;margin:12px 0">
+        <span></span>
+        <button type="button" onclick="loadData()" style="display:block;margin:12px auto 0;background:#183457;color:#fff;padding:12px 22px;border:0;border-radius:12px;font:inherit">재고 다시 불러오기</button>
+      </div>
       <div id="list-stock"></div>
     </div>
 
@@ -9761,7 +9765,41 @@ function gsRun(functionName, ...args) {
   });
 }
 
+function stockBridgeReady(){
+  return typeof window.google?.script?.run?.withSuccessHandler === 'function';
+}
+
+// 복구 대상은 연결 파일뿐이다. 저장 요청은 재전송하지 않는다.
+let stockBridgePending = null;
+function reloadStockModule(file, ready){
+  if(ready()) return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const tag = document.createElement('script');
+    const finish = ()=>{
+      clearTimeout(timer);
+      tag.onload = tag.onerror = null;
+      tag.remove();
+      if(ready()) resolve();
+      else reject(new Error('재고 연결 파일을 열 수 없습니다 (' + file + ')'));
+    };
+    const timer = setTimeout(finish,12000);
+    tag.onload = tag.onerror = finish;
+    tag.src = './' + file + '?retry=' + Date.now();
+    document.head.appendChild(tag);
+  });
+}
+function ensureStockBridge(){
+  if(stockBridgeReady()) return Promise.resolve();
+  if(!stockBridgePending){
+    stockBridgePending = reloadStockModule('server_v43.js',()=>typeof window.USED_SERVER_FACTORY === 'function')
+      .then(()=>reloadStockModule('used2-adapter.js',stockBridgeReady))
+      .finally(()=>{stockBridgePending=null;});
+  }
+  return stockBridgePending;
+}
+
 function gsRunWithTimeout(functionName, timeoutMs=90000, ...args) {
+  if(!stockBridgeReady()) return Promise.reject(new Error('재고 화면에서 다시 불러오기를 눌러 주세요.'));
   return new Promise((resolve, reject) => {
     let done = false;
     const timer = setTimeout(() => {
@@ -9769,7 +9807,7 @@ function gsRunWithTimeout(functionName, timeoutMs=90000, ...args) {
       done = true;
       reject(new Error(functionName + ' 서버 응답 지연'));
     }, timeoutMs);
-    google.script.run
+    window.google.script.run
       .withSuccessHandler(res => {
         if(done) return;
         done = true;
@@ -9984,6 +10022,7 @@ function formatMonthDayKST(dateObj){
 async function loadData(){
   if(!beginAction('load')) return;
   try{
+    document.getElementById('stock-retry').hidden = true;
     // v19: 폰 캐시에 저장된 현재재고를 먼저 표시한다.
     const cachedInitial = getLocalCache('initial');
     if(cachedInitial && cachedInitial.data){
@@ -9995,12 +10034,17 @@ async function loadData(){
       render();
       showToast(`저장된 재고 ${initialSummary.stockCount || allData.length}대 먼저 표시 · 최신 데이터 확인 중`);
     } else {
-      dataSyncingFromCache = false;
+      dataSyncingFromCache = true;
       updateSyncNotice();
       showLoading();
     }
 
     resetRemoteCaches(false, true);
+    if(!stockBridgeReady()){
+      dataSyncingFromCache = true;
+      showToast('재고 연결 복구 중');
+      await ensureStockBridge();
+    }
     const json = await gsRun('appGetInitialData');
     if(json.status === 'success'){
       allData = json.data || [];
@@ -10017,6 +10061,15 @@ async function loadData(){
       throw new Error(json.message || '데이터 조회 실패');
     }
   } catch(e){
+    dataSyncingFromCache = true;
+    const retry = document.getElementById('stock-retry');
+    retry.hidden = false;
+    retry.querySelector('span').textContent = allData.length
+      ? '최신 재고 확인 실패 · 이전 데이터 표시 중' : '재고를 불러오지 못했어요';
+    for(const id of ['list-stock','list-sold']){
+      const list = document.getElementById(id);
+      if(list?.querySelector('.loading-screen')) list.innerHTML = '';
+    }
     handleError('로드 실패', e);
   } finally {
     endAction('load');
