@@ -9259,13 +9259,58 @@ body.sold-active .fab{display:flex !important;}
 #modal-cash .cash-quick-btn-v44.clear{color:#98A2B3;font-size:20px;}
 @media (max-width:390px){ #modal-cash .cash-quick-btn-v44{height:58px;font-size:20px;} #modal-cash .cash-quick-btn-v44.clear{font-size:17px;} #modal-cash .cash-quick-chip-v44{height:50px;font-size:20px;padding:0 16px;} }
 </style>
+<style id="stock-compact-design">
+/* 재고 화면만 적용. 앱의 고정 980px 뷰포트 기준. */
+#app .app-header .brand-title{color:#122747!important;display:flex!important;align-items:center;gap:12px!important}
+#app .brand-title svg{width:58px;height:58px;flex:none}
+#screen-stock .sc-panel{color:#142947;padding-top:4px;font-variant-numeric:tabular-nums}
+#stock-mini-summary.sc-kpi{display:grid;grid-template-columns:1.4fr 1fr 1fr;border-radius:28px;background:#f0f4f9;padding:26px 0;margin:0 0 23px}
+.sc-kpi>div{text-align:center;display:grid;gap:6px;line-height:1.25;min-width:0}
+.sc-kpi>div+div{border-left:2px solid #d9e1eb}
+.sc-kpi span{font-size:29px;color:#586b84;font-weight:600}
+.sc-kpi b{font-size:41px;letter-spacing:-1.4px}
+.sc-find{display:flex;align-items:center;border:2px solid #d4ddea;border-radius:24px;gap:18px;padding:0 24px;background:white}
+.sc-find:focus-within{border-color:#526787}
+.sc-find svg{width:44px;height:44px;flex:none}
+#app #screen-stock #search-stock{margin:0!important;border:0!important;outline:none!important;background:none!important;box-shadow:none!important;padding:0!important;min-width:0;width:100%;height:94px!important;font-weight:500;font-size:35px!important;color:#152944!important}
+#app #screen-stock #search-stock::placeholder{color:#718097!important;font-size:33px!important}
+#stock-filter-bar.sc-filters{display:flex;gap:12px;margin:21px 0 13px;overflow-x:auto}
+#app #screen-stock #stock-filter-bar .filter-chip{flex:1 0 auto!important;min-width:0!important;height:76px!important;border:0!important;border-radius:18px!important;background:#f2f5f9!important;color:#41546d!important;padding:0 15px!important;font-size:30px!important;font-weight:650!important;white-space:nowrap;box-shadow:none!important}
+#app #screen-stock #stock-filter-bar .filter-chip.active{background:#172f51!important;color:white!important}
+.sc-heading,.sc-line,.sc-meta{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.sc-heading{padding:6px 2px 15px;font-size:35px}
+.sc-heading #count-stock{color:#496380;font-size:32px}
+#app #screen-stock #sort-stock{height:68px!important;width:auto!important;max-width:45%;margin:0!important;border:none!important;background-color:transparent!important;color:#546882!important;padding:0 8px!important;font-size:30px!important;appearance:auto!important}
+#app #screen-stock .sc-row{background:#fff;cursor:pointer;display:block;padding:25px 20px;border-bottom:2px solid #e9eef4;color:#142947;font-variant-numeric:tabular-nums}
+#app #screen-stock .sc-row:hover,#app #screen-stock .sc-row:active{background:#f6f9fc}
+.sc-row:focus-visible{outline:4px solid #405776;outline-offset:-4px}
+.sc-line{font-size:38px;letter-spacing:-1.15px;line-height:1.32}
+.sc-line strong{overflow-wrap:anywhere;min-width:0}
+.sc-line b{white-space:nowrap;font-size:37px}
+.sc-meta{color:#62738a;font-size:29px;line-height:1.45;margin-top:8px;letter-spacing:-.5px}
+.sc-meta>span:first-child{min-width:0;overflow-wrap:anywhere}
+.sc-id{white-space:nowrap;letter-spacing:0}
+.sc-age{white-space:nowrap;font-weight:500}
+.sc-age.sand{border-radius:12px;color:#735838;background:#f5eee1;padding:0 12px}
+.sc-age.orange::before{content:"";display:inline-block;width:15px;height:15px;border-radius:50%;background:#ec8a31;vertical-align:4px;margin-right:10px}
+#modal-detail .sc-quiet{display:block;width:100%;background:#f2f5f9;color:#405672;font-size:28px;font-weight:600;min-height:78px;border:0;border-radius:18px;margin:14px 0}
+</style>
 </head>
 <body>
 <div id="app">
   <div class="app-header">
     <div class="header-row">
       <div class="brand-box">
-                <div class="brand-title">예스통신.재고관리</div>
+                <div class="brand-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-74.5 -44.5 360 360" aria-hidden="true">
+
+<rect x="-74.5" y="-44.5" width="360" height="360" fill="white"/>
+<g fill="#01113c">
+  <path d="M211 95H187V45Q187 24 166 24H45Q24 24 24 45V226Q24 247 45 247H166Q187 247 187 226V191H211V226A45 45 0 0 1 166 271H45A45 45 0 0 1 0 226V45A45 45 0 0 1 45 0H166A45 45 0 0 1 211 45Z"/>
+  <rect x="76" y="33" width="59" height="13" rx="6.5"/>
+  <circle cx="105.5" cy="135.5" r="34" fill="#005dff"/>
+</g>
+</svg>
+예스통신 재고</div>
         <div class="header-data-date" id="header-data-date" aria-label="데이터 업데이트 일자"><span class="header-data-dot" aria-hidden="true"></span><span id="header-data-date-text">----.--.--일 기준</span></div>
       </div>
       <div class="header-actions">
@@ -9298,31 +9343,27 @@ body.sold-active .fab{display:flex !important;}
     </div>
 
     <div class="screen active" id="screen-stock">
-      <div class="stock-control-group">
-        <div class="stock-mini-summary" id="stock-mini-summary"></div>
-        <div class="quick-filters" id="stock-filter-bar">
+      <div class="sc-panel">
+        <div class="sc-kpi" id="stock-mini-summary"></div>
+        <label class="sc-find">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#64758e" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" placeholder="모델명 · 브랜드 · 색상 · 관리번호 검색" aria-label="재고 검색" id="search-stock" oninput="debouncedRender('stock', renderStock)">
+        </label>
+        <div class="sc-filters" id="stock-filter-bar">
           <button class="filter-chip active" onclick="setStockFilter('all')" data-filter="all">전체</button>
           <button class="filter-chip" onclick="setStockFilter('samsung')" data-filter="samsung">삼성</button>
           <button class="filter-chip" onclick="setStockFilter('apple')" data-filter="apple">애플</button>
-          <button class="filter-chip" onclick="setStockFilter('long')" data-filter="long">장기재고</button>
+          <button class="filter-chip" onclick="setStockFilter('long')" data-filter="long" title="보유 60일 이상" aria-label="보유기간 60일 이상">보유기간</button>
           <button class="filter-chip" onclick="setStockFilter('high')" data-filter="high">고가재고</button>
         </div>
-      </div>
-      <div class="list-controls">
-        <select class="sort-select" id="sort-stock" onchange="syncSort(this.value)">
+        <div class="sc-heading"><strong><span id="sc-label">현재 재고</span> <span id="count-stock"></span></strong>
+          <select aria-label="재고 정렬" id="sort-stock" onchange="syncSort(this.value)">
           <option value="date_desc">입고일순</option>
           <option value="date_asc">오래된순</option>
           <option value="price_asc">낮은가격순</option>
           <option value="price_desc">높은가격순</option>
         </select>
-      </div>
-      <div class="search-wrap">
-        <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" placeholder="모델명 · 브랜드 · 색상 검색" id="search-stock" oninput="debouncedRender('stock', renderStock)">
-      </div>
-      <div class="section-header">
-        <span class="section-title">현재 재고</span>
-        <span class="section-count" id="count-stock"></span>
+        </div>
       </div>
       <div id="list-stock"></div>
     </div>
@@ -10409,7 +10450,7 @@ function matchesStockFilter(d){
 }
 
 function stockFilterLabel(){
-  return ({all:'현재 재고', long:'장기재고', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
+  return ({all:'현재 재고', long:'보유 60일 이상', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
 }
 
 function activeMonthBase(){
@@ -10572,7 +10613,7 @@ function renderAll(){
   const summary = document.getElementById('manage-summary-grid');
   if(summary){
     summary.innerHTML = [
-      {label:'장기재고', val:c.longRows.length + '대', cls:c.longRows.length ? 'warn' : 'zero'},
+      {label:'보유 60일 이상', val:c.longRows.length + '대', cls:''},
       {label:'고가재고', val:c.highRows.length + '대', cls:c.highRows.length ? 'warn' : 'zero'},
       {label:'입력확인', val:c.missingAny.length + '건', cls:c.missingAny.length ? 'info' : 'zero'},
       {label:'상태확인', val:c.statusCheckCount + '건', cls:c.statusCheckCount ? 'danger' : 'zero'}
@@ -10645,14 +10686,14 @@ function renderStock(){
   const fallbackMonthPurchase = scopedRows.filter(d => isSameMonth(d['입고일'], baseMonth)).length;
   const monthPurchase = Number(initialSummary && initialSummary.monthPurchaseCount !== undefined ? initialSummary.monthPurchaseCount : fallbackMonthPurchase) || 0;
 
-  const title = document.querySelector('#screen-stock .section-title');
-  if(title) title.textContent = '현재 재고';
+  const title = document.getElementById('sc-label');
+  if(title) title.textContent = stockFilterLabel();
   const mini = document.getElementById('stock-mini-summary');
   if(mini){
     mini.innerHTML = `
-      <span class="mini-pill stock-kpi-cost"><span class="mini-label">재고원가</span><strong>${fmtShort(totalCost)}</strong></span>
-      <span class="mini-pill stock-kpi-sold"><span class="mini-label">이달판매</span><strong>${monthSold}대</strong></span>
-      <span class="mini-pill stock-kpi-buy"><span class="mini-label">이달매입</span><strong>${monthPurchase}대</strong></span>
+      <div><span>${q.trim() ? '검색 전 재고원가' : '재고원가'}</span><b>${fmtShort(totalCost)}</b></div>
+      <div><span>이달판매</span><b>${monthSold}대</b></div>
+      <div><span>이달매입</span><b>${monthPurchase}대</b></div>
     `;
   }
   const list = document.getElementById('list-stock');
@@ -10665,29 +10706,46 @@ function openDetailByKey(ev, encoded){
   openDetail(encoded);
 }
 
+function stockAgeTone(d, days) {
+  const cost = num(d['매입가']);
+  if(days == null || !Number.isFinite(days)) return '';
+  if(cost >= 500000 && days >= 60) return 'orange';
+  if(cost >= 300000 && cost < 500000 && days >= 90) return 'sand';
+  return '';
+}
+function stockQuietKey(d){
+  return 'yesused.quiet.v1.' + d['관리번호'];
+}
+function stockQuiet(d){
+  try { return localStorage.getItem(stockQuietKey(d)) === '1'; }
+  catch (_) { return false; }
+}
+function quietLabel(d){
+  return stockQuiet(d) ? '보유일 강조 다시 켜기 · 이 브라우저' : '이 기기 보유일 강조 끄기 · 이 브라우저';
+}
+function toggleStockQuiet(btn){
+  const d = currentItem;
+  if(!d || !d['관리번호']) return;
+  try {
+    if(stockQuiet(d)) localStorage.removeItem(stockQuietKey(d));
+    else localStorage.setItem(stockQuietKey(d), '1');
+  } catch (_) { showToast('브라우저에 표시 설정을 저장할 수 없습니다.'); return; }
+  btn.textContent = quietLabel(d);
+  renderStock();
+}
 function stockListRow(d){
-  const status = d['판매상태'] || '재고중';
-  const grade = d['등급'] ? d['등급'] + '급' : '미등급';
-  const modelText = `${d['브랜드'] || ''} ${d['모델명'] || '(모델명 없음)'}`.trim();
+  const model = [d['브랜드'], d['모델명'] || '(모델명 없음)'].filter(Boolean).join(' ');
   const days = calcDays(d['입고일']);
-  const isLong = days !== null && days >= 60;
+  const tone = stockAgeTone(d,days);
+  const age = days === null ? '입고일 미입력' : '보유 ' + days + '일';
+  const spec = [d['용량'],d['색상'],d['등급'] && String(d['등급']).replace(/급$/, '') + '급']
+    .filter(v => v && String(v).trim() && v !== '-').map(escapeHtml);
+  if(!spec.length && d['입고일']) spec.push('입고 ' + escapeHtml(d['입고일']));
+  if(d['관리번호']) spec.push('<span class="sc-id">#' + escapeHtml(String(d['관리번호']).slice(-6)) + '</span>');
   const encoded = encodeItem(d);
-  const meta = [];
-  meta.push(`<span>입고일 ${escapeHtml(d['입고일'] || '-')}</span>`);
-  meta.push(`<span class="stock-row-sep">|</span>`);
-  meta.push(`<span class="stock-grade-text">${escapeHtml(grade)}</span>`);
-  meta.push(`<span class="stock-row-sep">|</span>`);
-  meta.push(`<span class="stock-status-text">${escapeHtml(status)}</span>`);
-  if(isLong){
-    meta.push(`<span class="stock-row-sep">|</span>`);
-    meta.push(`<span class="stock-long-text">장기재고</span>`);
-  }
-  return `<div class="stock-row" role="button" tabindex="0" title="상세/관리 열기" aria-label="${escapeAttr(modelText)} 상세/관리 열기" onclick="openDetail('${encoded}')" onkeydown="openDetailByKey(event,'${encoded}')">
-    <div class="stock-row-main">
-      <div class="stock-row-model">${escapeHtml(modelText)}</div>
-      <div class="stock-row-price">${fmt(d['매입가'])}</div>
-    </div>
-    <div class="stock-row-meta">${meta.join('')}</div>
+  return `<div class="sc-row" role="button" tabindex="0" title="상세/관리 열기" onclick="openDetail('${encoded}')" onkeydown="openDetailByKey(event,'${encoded}')">
+    <div class="sc-line"><strong>${escapeHtml(model)}</strong><b>${fmt(d['매입가'])}</b></div>
+    <div class="sc-meta"><span>${spec.join(' · ')}</span><span class="sc-age ${tone && !stockQuiet(d) ? tone : ''}">${age}</span></div>
   </div>`;
 }
 
@@ -11102,7 +11160,7 @@ function card(d, mode){
     if(d['판매처']) chips.push(d['판매처']);
   } else {
     if(days !== null) chips.push('보유 ' + days + '일');
-    if(days !== null && days >= 60) chips.push('장기재고');
+
     if(d['입고일']) chips.push(d['입고일']);
   }
 
@@ -11204,7 +11262,7 @@ function openDetail(encoded){
     `<span class="badge ${statusClass}">${escapeHtml(status)}</span>`,
     `<span class="grade-badge ${gradeClass}">${escapeHtml(gradeText)}</span>`
   ];
-  if(isLong) heroChips.push(`<span class="detail-long-badge">장기재고</span>`);
+
 
   const heroHtml = `
     <div class="detail-hero">
@@ -11223,7 +11281,7 @@ function openDetail(encoded){
     </div>`;
 
   const rows = [
-    ['브랜드', d['브랜드']], ['모델명', d['모델명']],
+    ['브랜드', d['브랜드']], ['모델명', d['모델명']], ['관리번호', d['관리번호']],
     ['용량', d['용량']], ['색상', d['색상']],
     ['IMEI', d['IMEI']], ['매입처', d['매입처']],
     ['메모', d['메모']]
@@ -11260,9 +11318,11 @@ function openDetail(encoded){
   const detailRows = `<div class="form-divider detail-info-title">상세 정보</div><div class="detail-info-list">` +
     rows.map(([k,v]) => `<div class="detail-row"><span class="detail-key">${k}</span>${detailValueHtml(v)}</div>`).join('') +
     `</div>`;
+  const quiet = status === '재고중' && d['관리번호'] && num(d['매입가']) >= 300000
+    ? '<button type="button" class="sc-quiet" onclick="toggleStockQuiet(this)">' + quietLabel(d) + '</button>' : '';
   const statusSec = statusActionHtml(status);
   document.getElementById('detail-body').innerHTML =
-    heroHtml + topActions + preSellCheck + detailRows + soldSec + statusSec + bottomActions;
+    heroHtml + topActions + preSellCheck + detailRows + quiet + soldSec + statusSec + bottomActions;
   openModal('modal-detail');
 }
 
@@ -11301,7 +11361,7 @@ function openEditForm(encoded){
     `<span class="badge ${statusClass}">${escapeHtml(status)}</span>`,
     `<span class="grade-badge ${gradeClass}">${escapeHtml(gradeText)}</span>`
   ];
-  if(isLong) heroChips.push(`<span class="detail-long-badge">장기재고</span>`);
+
 
   const heroHtml = `
     <div class="edit-hero">
