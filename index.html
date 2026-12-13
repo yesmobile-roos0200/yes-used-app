@@ -4,7 +4,7 @@
 <head>
 <!-- 중고관리앱 새 앱(12/2 실사용 전환) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <script src="server_v43.js?v=20261201-2"></script>
-<script src="used2-adapter.js?v=20261203-2"></script>
+<script src="used2-adapter.js?v=20261214-1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
   <script>
@@ -16,14 +16,14 @@
   <!-- 새 앱: 지금 앱(Apps Script)은 바깥 페이지에 viewport가 없어 폰에서 980px 폭으로 그려진 뒤 축소돼 보임. 같은 크기로 보이게 980 고정 (종훈 폰 비교 12/1) -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#F7F8FA">
-  <title>예스통신.재고관리 ver 3.0</title>
-  <meta name="application-name" content="예스통신 재고관리">
-  <meta name="apple-mobile-web-app-title" content="재고관리">
-  <link rel="icon" type="image/png" sizes="192x192" href="https://www.emoji.family/api/emojis/1f4e6/noto/png/192?v=35">
-  <link rel="icon" type="image/png" sizes="512x512" href="https://www.emoji.family/api/emojis/1f4e6/noto/png/512?v=35">
-  <link rel="apple-touch-icon" sizes="192x192" href="https://www.emoji.family/api/emojis/1f4e6/noto/png/192?v=35">
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EC%98%88%EC%8A%A4%ED%86%B5%EC%8B%A0%20%EC%9E%AC%EA%B3%A0%EA%B4%80%EB%A6%AC%22%2C%22short_name%22%3A%22%EC%9E%AC%EA%B3%A0%EA%B4%80%EB%A6%AC%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F4F6FA%22%2C%22theme_color%22%3A%22%235B5BF7%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fwww.emoji.family%2Fapi%2Femojis%2F1f4e6%2Fnoto%2Fpng%2F192%3Fv%3D35%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22any%20maskable%22%7D%2C%7B%22src%22%3A%22https%3A%2F%2Fwww.emoji.family%2Fapi%2Femojis%2F1f4e6%2Fnoto%2Fpng%2F512%3Fv%3D35%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
+  <meta name="theme-color" content="#ffffff">
+  <title>YES STOCK · 예스통신 중고관리</title>
+  <meta name="application-name" content="YES STOCK">
+  <meta name="apple-mobile-web-app-title" content="YES STOCK">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/yes-stock-192.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/yes-stock-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/yes-stock-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{
@@ -9262,7 +9262,15 @@ body.sold-active .fab{display:flex !important;}
 <style id="stock-compact-design">
 /* 재고 화면만 적용. 앱의 고정 980px 뷰포트 기준. */
 #app .app-header .brand-title{color:#122747!important;display:flex!important;align-items:center;gap:12px!important}
-#app .brand-title svg{width:58px;height:58px;flex:none}
+#app .brand-title .ys-wordmark{display:block;width:340px;max-width:100%;height:auto;min-width:0}
+#app .header-data-dot{background:#ff761d!important;box-shadow:none!important}
+#app .app-header .refresh-btn,#app .app-header .backup-btn{color:#203755!important;background:#f1f4f8!important;border-color:#e4e9ef!important;box-shadow:none!important}
+body .tab-item.active,body .tab-item.active .tab-text,body .tab-item.active .tab-icon{color:#10294e!important}
+body .tab-item.active::after{background:#eff3f8!important;border-color:#e8edf4!important}
+body .tab-item.active::before{background:#ff873c!important;left:39%!important;right:39%!important;border-radius:4px!important;box-shadow:none!important}
+body #app .fab,body .fab{background:#183457!important;color:#fff!important;box-shadow:0 6px 18px rgba(1,17,60,.14)!important}
+body .fab .plus{color:#ffac6f!important}
+#app .sc-find:focus-within{border-color:#e7ae86;box-shadow:0 0 0 4px rgba(255,118,29,.06)}
 #screen-stock .sc-panel{color:#142947;padding-top:4px;font-variant-numeric:tabular-nums}
 #stock-mini-summary.sc-kpi{display:grid;grid-template-columns:1.4fr 1fr 1fr;border-radius:28px;background:#f0f4f9;padding:26px 0;margin:0 0 23px}
 .sc-kpi>div{text-align:center;display:grid;gap:6px;line-height:1.25;min-width:0}
@@ -9301,16 +9309,7 @@ body.sold-active .fab{display:flex !important;}
   <div class="app-header">
     <div class="header-row">
       <div class="brand-box">
-                <div class="brand-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-74.5 -44.5 360 360" aria-hidden="true">
-
-<rect x="-74.5" y="-44.5" width="360" height="360" fill="white"/>
-<g fill="#01113c">
-  <path d="M211 95H187V45Q187 24 166 24H45Q24 24 24 45V226Q24 247 45 247H166Q187 247 187 226V191H211V226A45 45 0 0 1 166 271H45A45 45 0 0 1 0 226V45A45 45 0 0 1 45 0H166A45 45 0 0 1 211 45Z"/>
-  <rect x="76" y="33" width="59" height="13" rx="6.5"/>
-  <circle cx="105.5" cy="135.5" r="34" fill="#005dff"/>
-</g>
-</svg>
-예스통신 재고</div>
+                <div class="brand-title"><img class="ys-wordmark" src="assets/yes-stock.svg" alt="YES STOCK" width="1408" height="271"></div>
         <div class="header-data-date" id="header-data-date" aria-label="데이터 업데이트 일자"><span class="header-data-dot" aria-hidden="true"></span><span id="header-data-date-text">----.--.--일 기준</span></div>
       </div>
       <div class="header-actions">

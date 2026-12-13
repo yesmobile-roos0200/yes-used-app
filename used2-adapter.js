@@ -31,10 +31,10 @@
       box.id = 'used2-login';
       box.innerHTML = '<div style="position:fixed;inset:0;background:#f5f6f8;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:inherit">' +
         '<form style="background:#fff;padding:24px;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.08);width:300px;display:flex;flex-direction:column;gap:10px">' +
-        '<b style="font-size:17px">중고관리 (새 앱)</b>' +
+        '<img src="assets/yes-stock.svg" alt="YES STOCK" style="width:178px;max-width:100%;height:auto;margin:2px auto 12px">' +
         '<input name="e" type="email" placeholder="이메일" autocomplete="username" style="padding:10px;border:1px solid #ddd;border-radius:8px">' +
         '<input name="p" type="password" placeholder="비밀번호" autocomplete="current-password" style="padding:10px;border:1px solid #ddd;border-radius:8px">' +
-        '<button style="padding:11px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700">로그인</button>' +
+        '<button style="padding:11px;border:0;border-radius:8px;background:#183457;color:#fff;font-weight:700">로그인</button>' +
         '<span class="msg" style="color:#c00;font-size:13px"></span></form></div>';
       document.body.appendChild(box);
       const form = box.querySelector('form');
