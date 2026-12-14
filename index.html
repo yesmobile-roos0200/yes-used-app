@@ -9390,6 +9390,10 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
 #app #screen-profit .profit-row>div:first-child{white-space:nowrap}
 #app #screen-profit .profit-row .num.zero{color:#8B95A5!important}
 </style>
+<style id="age-soft">
+/* 12-14 재고 목록 "보유 N일" 글자를 더 흐리게(종훈 요청). 기본 #62738a → #98a2b3, 굵기 500 → 400. 장기재고 경고(베이지 칩·주황 점)는 그대로. 표시만 바꿈 */
+#app #screen-stock .sc-age:not(.sand){color:#98a2b3;font-weight:400}
+</style>
 <style id="search-bigger">
 /* 12-14 재고 메인 검색창을 판매 검색창 크기에 맞춤(종훈 요청). 높이 122, 모서리 32, 글자·안내 글자 40, 글자 시작 위치도 판매와 비슷하게. 색·테두리·주황 포커스는 그대로. 표시만 바꿈 */
 #app #screen-stock .sc-find{border-radius:32px;gap:26px;padding:0 34px}
