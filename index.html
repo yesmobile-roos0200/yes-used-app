@@ -9388,6 +9388,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
 #app #screen-profit .profit-row.current{background:#fff7f1!important}
 #app #screen-profit .profit-row{grid-template-columns:72px 1fr 1fr 1fr!important}
 #app #screen-profit .profit-row>div:first-child{white-space:nowrap}
+#app #screen-profit .profit-row .num.zero{color:#8B95A5!important}
 </style>
 </head>
 <body>
@@ -12025,7 +12026,7 @@ function renderProfitYear(){
   document.getElementById('profit-year-title').textContent = `${year}년 연도별 손익`;
   document.getElementById('profit-year-table').innerHTML = `<div class="profit-table">
     <div class="profit-row head"><div>월</div><div class="num">판매</div><div class="num">판매금액</div><div class="num">마진</div></div>
-    ${rows.map(r => `<div class="profit-row ${r.month===profitMonth.getMonth()+1?'current':''}"><div>${r.month}월</div><div class="num">${r.soldCount}건</div><div class="num">${fmtShort(r.sales)}</div><div class="num ${r.margin>=0?'pos':'neg'}">${fmtShort(r.margin)}</div></div>`).join('')}
+    ${rows.map(r => `<div class="profit-row ${r.month===profitMonth.getMonth()+1?'current':''}"><div>${r.month}월</div><div class="num">${r.soldCount}건</div><div class="num">${fmtShort(r.sales)}</div><div class="num ${r.margin>0?'pos':(r.margin<0?'neg':'zero')}">${fmtShort(r.margin)}</div></div>`).join('')}
   </div>`;
 }
 function renderProfitDetail(){
