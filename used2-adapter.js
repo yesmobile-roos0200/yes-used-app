@@ -67,12 +67,12 @@
 
   // ── 데이터 ──
   let DATA = { items: [], cash: [], returns: [] };
-  let loadedAt = 0;
+  let loadedAt = 0, syncAt=0;
   async function load(force) {
     if (!force && Date.now() - loadedAt < 1500) return DATA;
     const j = await rpc('used_t2_all', {});
     DATA = { items: j.items || [], cash: j.cash || [], returns: j.returns || [] };
-    loadedAt = Date.now();
+    loadedAt = Date.now();syncAt=Date.parse(j.at)||loadedAt;
     return DATA;
   }
   // 반품 규칙(종훈 확정 12/1): 판매취소·판매완료 반품처리 때 원래 판매는 판매월에 그대로 남고, 반품한 달에만 환수.
@@ -126,7 +126,7 @@
     }
     return res;
   }
-  window.__USED2 = { load, rpc, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
+  window.__USED2 = { load, rpc, syncAt:()=>syncAt, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
 
 
   function findManageId(rowNum, opts) {
@@ -151,7 +151,7 @@
       // 두 창 동시 처리 방지: 화면에서 열어 둔 기기의 상태를 같이 보내고, DB 상태가 다르면 저장 거부
       let expectedStatus = '';
       try { if (typeof currentItem !== 'undefined' && currentItem && String(currentItem['관리번호'] || '').toUpperCase() === mid) expectedStatus = String(currentItem['판매상태'] || '재고중'); } catch (e) { expectedStatus = ''; }
-      const j = await rpc('used_t2_save', { p: { request_id: reqId(opts), action: 'update', manage_id: mid, expected_manage_id: (opts && opts.expectedManageId) || '', expected_status: expectedStatus, fields: data || {} } });
+      const j = await rpc('used_t2_save', { p: { request_id: reqId(opts), action: 'update', manage_id: mid, expected_manage_id: (opts && opts.expectedManageId) || '', expected_status: opts?.ysExpected || expectedStatus, fields: data || {} } });
       return withInitial({ status: 'success', rowNum: j.row && j.row._rowNum, manageId: mid, data: j.row, event: j.event, requestId: reqId(opts), duplicate: !!j.duplicate });
     },
     async appRestoreStatus(rowNum, targetStatus, opts) {
@@ -182,7 +182,7 @@
 
   // 지금 앱 서버처럼: 저장이 확실히 안 된 업무 거부(다른 창에서 먼저 바뀜·관리번호 불일치 등)는 retrySafe로 돌려줘서
   // 화면이 "이전 저장 결과 확인" 대기에 걸리지 않게 함. 네트워크 오류·요청번호 충돌은 지금처럼 오류(대기 유지, 같은 요청번호로 재시도 안전).
-  const SAFE_REJECT = /다른 창에서 먼저 바뀌었습니다|관리번호 불일치|없는 관리번호|관리번호 중복|없는 현금성 ID|관리번호가 없습니다|반품된 판매 기록/;
+  const SAFE_REJECT = /다른 창에서 먼저 바뀌었습니다|관리번호 불일치|없는 관리번호|관리번호 중복|없는 현금성 ID|관리번호가 없습니다|반품된 판매 기록|새 폰 판매가가 0원 이하|교환할 두 기기/;
   // 되돌리기(DB write_mode=LOCKED) 때: 저장 안 됨이 확실하니 대기 없이 안내만 (12/2 종훈: 표시 대신 저장 누를 때 알림)
   const LOCKED_RE = /새 앱 저장이 막혀/;
   const LOCKED_MSG = '저장 막힘 · 지금은 예전 앱(구글 앱)에서 저장해 주세요';

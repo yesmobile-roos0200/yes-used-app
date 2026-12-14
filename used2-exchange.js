@@ -50,23 +50,23 @@
     function render() {
       const k = q.value.trim().toLowerCase();
       const rows = stock.filter(x => !k || [x['모델명'], x['브랜드'], x['색상'], x['용량'], x['관리번호']].join(' ').toLowerCase().includes(k));
-      const shown = pick && !rows.some(x => x['관리번호'] === pick['관리번호']) ? [pick].concat(rows) : rows;
-      list.innerHTML = shown.slice(0, 60).map(x => '<button type="button" class="ex-it' + (pick && pick['관리번호'] === x['관리번호'] ? ' on' : '') + '" data-id="' + x['관리번호'] + '"><span>' + (x['모델명'] || '') + (x['용량'] ? ' ' + x['용량'] : '') + '</span><span>' + won(x['매입가']) + '</span></button>').join('');
+      list.innerHTML=rows.map(x=>'<button type="button" class="ex-it'+(pick===x?' on':'')+'" data-id="'+escapeHtml(String(x['관리번호']))+'"><span>'+escapeHtml([x['모델명'],x['용량'],x['색상'],'#'+ysSuffix(x,stock)].filter(Boolean).join(' '))+'</span><span>'+won(x['매입가'])+'</span></button>').join('')||'검색 결과 없음';
       upd();
     }
     function upd() {
       const v = String(diffEl.value).replace(/[^0-9]/g, '');
       if (diffEl.value !== (v ? Number(v).toLocaleString('ko-KR') : '')) diffEl.value = v ? Number(v).toLocaleString('ko-KR') : '';
       const price = Number(back['판매가'] || 0) + diff();
-      sum.innerHTML = pick ? ((pick['모델명'] || '') + ' 판매가 ' + won(price) + '<br>마진 <b>' + won(price - Number(pick['매입가'] || 0)) + '</b>') : '';
+      const m=price-Number(pick?.['매입가']||0);
+      sum.innerHTML=pick?'기존 판매가 '+won(back['판매가'])+' · 차액 '+ysSigned(diff())+'<br>'+escapeHtml(pick['모델명']||'')+' 판매가 '+won(price)+'<br>새 기기 마진 <b style="color:'+ysTone(m)+'">'+ysSigned(m)+'</b> · 기존 마진 환수 반영 시 '+ysSigned(m-Number(back['판매가'])+Number(back['매입가'])):'';
       save.disabled = !pick || price <= 0;
     }
     list.onclick = e => { const it = e.target.closest('.ex-it'); if (!it) return; pick = stock.find(x => x['관리번호'] === it.dataset.id); render(); };
-    q.oninput = render; diffEl.oninput = upd;
+    q.oninput = ()=>{pick=null;render()}; diffEl.oninput = upd;
     body.querySelectorAll('.ex-sg').forEach(b => b.onclick = () => { sign = Number(b.dataset.s); body.querySelectorAll('.ex-sg').forEach(x => x.classList.toggle('on', x === b)); upd(); });
     body.querySelector('#ex-back').onclick = () => { try { openDetail(encodeURIComponent(JSON.stringify(back))); } catch (e) { closeModal('modal-detail'); } };
     save.onclick = async () => {
-      if (!pick) return;
+      if (!pick||save.disabled||!ysCheck(pick,Number(back['판매가'])+diff(),today())) return;
       if (typeof beginAction === 'function' && !beginAction('sell', '교환 저장 중', save)) return;
       try {
         const json = await gsRun('appExchange', { return_manage_id: back['관리번호'], new_manage_id: pick['관리번호'], diff: diff() }, {});
@@ -93,11 +93,11 @@
     window.saleListRow = function (d) {
       let html = saleListRowV2(d);
       if (!d || !d._returned) return html;
-      const label = d._returnKind === '교환' ? '교환' : '반품';
+      const label = d._returnKind === '교환' ? '교환됨' : d._returnKind==='판매취소'?'판매취소':'반품됨';
       const rec = Number(d['판매가'] || 0) - Number(d['매입가'] || 0);
       html = html.replace('class="sale-row"', 'class="sale-row is-returned"');
       html = html.replace(/(<div class="sale-row-model">[\s\S]*?)(<\/div>)/, '$1<span class="ret-badge">' + label + '</span>$2');
-      html = html.replace(/(<div class="sale-row-margin[^"]*">[\s\S]*?)(<\/div>)/, '$1<span class="ret-minus">−' + rec.toLocaleString('ko-KR') + '</span>$2');
+      html = html.replace(/(<div class="sale-row-margin[^"]*">[\s\S]*?)(<\/div>)/, '$1<span class="ret-minus">환수 반영 ' + ysSigned(-rec) + '</span>$2');
       return html;
     };
   }

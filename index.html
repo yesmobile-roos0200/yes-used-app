@@ -4,7 +4,7 @@
 <head>
 <!-- 중고관리앱 새 앱(12/2 실사용 전환) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <script src="server_v43.js?v=20261214-3"></script>
-<script src="used2-adapter.js?v=20261214-3"></script>
+<script src="used2-adapter.js?v=20261214-6"></script>
   <meta charset="UTF-8">
   <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
   <script>
@@ -9408,7 +9408,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
     <div class="header-row">
       <div class="brand-box">
                 <div class="brand-title"><img class="ys-wordmark" src="assets/yes-stock.svg" alt="YES STOCK" width="1408" height="271"></div>
-        <div class="header-data-date" id="header-data-date" aria-label="데이터 업데이트 일자"><span class="header-data-dot" aria-hidden="true"></span><span id="header-data-date-text">----.--.--일 기준</span></div>
+        <div class="header-data-date" id="header-data-date" aria-label="데이터 업데이트 일자"><span class="header-data-dot" aria-hidden="true"></span><span id="header-data-date-text">동기화 중</span></div>
       </div>
       <div class="header-actions">
         <button class="backup-btn" onclick="openAdminModal()" aria-label="관리자">관리자</button>
@@ -9418,6 +9418,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
   </div>
 
   <div class="app-content">
+    <div id="ys-pending" class="ys-panel" hidden role="alert">저장 결과 미확인 · 같은 요청번호로 재시도합니다. <button onclick="checkPendingWriteV36(this)">저장 결과 확인</button></div>
     <div class="sync-notice" id="sync-notice">저장된 데이터 표시 중 · 최신 데이터 동기화 후 수정/판매처리가 가능합니다.</div>
     <div class="screen" id="screen-all">
       <div class="manage-section-title manage-first-title">점검 요약</div>
@@ -9451,8 +9452,9 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
           <button class="filter-chip" onclick="setStockFilter('samsung')" data-filter="samsung">삼성</button>
           <button class="filter-chip" onclick="setStockFilter('apple')" data-filter="apple">애플</button>
           <button class="filter-chip" onclick="setStockFilter('long')" data-filter="long" title="보유 60일 이상" aria-label="보유기간 60일 이상">보유기간</button>
-          <button class="filter-chip" onclick="setStockFilter('high')" data-filter="high">고가재고</button>
+          <button class="filter-chip" onclick="ysEl('ys-price').hidden=!ysEl('ys-price').hidden;if(!ysEl('ys-price').hidden)ysPrice()" data-filter="price">매입가 ▾</button>
         </div>
+        <div id="ys-price" class="ys-panel" hidden><select id="ys-band" aria-label="매입가 범위" onchange="ysPrice()"><option value="0">10만 미만</option><option value="1">10만 이상 ~ 20만 미만</option><option value="2">20만 이상 ~ 30만 미만</option><option value="3">30만 이상 ~ 50만 미만</option><option value="4">50만 이상</option><option value="custom">직접 입력</option></select><div id="ys-custom" hidden><input aria-label="최소 만원" type="number" min="0" id="ys-min" placeholder="최소"> 이상 <input aria-label="최대 만원" type="number" min="0" id="ys-max" placeholder="최대"> 미만 (만원) <button onclick="ysPrice()">적용</button></div></div>
         <div class="sc-heading"><strong><span id="sc-label">현재 재고</span> <span id="count-stock"></span></strong>
           <select aria-label="재고 정렬" id="sort-stock" onchange="syncSort(this.value)">
           <option value="date_desc">입고일순</option>
@@ -9470,7 +9472,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
     </div>
 
     <div class="screen" id="screen-sold">
-      <div class="sales-summary-native" id="stats-sold"></div>
+      <div id="ys-period"><button data-p="today" onclick="ysQuick(this.dataset.p)">오늘</button><button data-p="week" onclick="ysQuick(this.dataset.p)">이번 주</button><button data-p="month" onclick="ysQuick(this.dataset.p)">이번 달</button><button data-p="all" onclick="ysQuick(this.dataset.p)">전체</button></div><div class="sales-summary-native" id="stats-sold"></div>
       <div class="profit-top">
         <button class="month-btn" onclick="changeSoldMonth(-1)">‹</button>
         <div class="month-label" id="sold-month-label">판매월 선택</div>
@@ -9487,7 +9489,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
       </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" autocomplete="off" spellcheck="false" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
+        <input class="search-box" type="search" autocomplete="off" spellcheck="false" placeholder="전체 기간 · 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
       </div>
       <div class="section-header">
         <span class="section-title" id="sold-section-title">이번달 판매완료</span>
@@ -9729,6 +9731,98 @@ let profitRemote = null;
 let profitLoadedKey = '';
 let profitLoading = null;
 let soldMonth = null;
+const ysEl=id=>document.getElementById(id);
+const ysSigned=n=>(n>0?'+':'')+fmt(n);
+const ysTone=n=>n>0?'#15803d':n<0?'#b42318':'#667085';
+function ysPreview(){
+ const cost=num(currentItem['매입가']),v=Number(moneyValueV371('s-판매가')),m=v-cost;
+ ysEl('ys-margin').innerHTML='매입가 '+fmt(cost)+' · 예상 마진 <b style="color:'+ysTone(m)+'">'+(v?ysSigned(m):'—')+'</b>';
+}
+function ysCheck(d,v,date){
+ const c=num(d['매입가']),warnings=[];
+ if(c>0&&v<c)warnings.push('매입가 미만');
+ if(c>0&&v>=3*c)warnings.push('매입가의 3배 이상');
+ if(d['입고일']&&date<String(d['입고일']).slice(0,10))warnings.push('입고일보다 이른 판매일');
+ if(date>today())warnings.push('미래 판매일');
+ return !warnings.length||confirm(warnings.join(' · ')+'\n'+date+' 판매가 '+fmt(v)+' / 마진 '+ysSigned(v-c)+'\n이대로 저장할까요?');
+}
+function ysPending(){
+ const box=ysEl('ys-pending');box.hidden=!pendingWriteV36||!!mutationPromiseV36;
+}
+function ysStamp(){
+ window.ysAt=window.__USED2?.syncAt?.()||Date.now();
+ updateHeaderDataDateV80(); ysReadQuiet();
+}
+let ysPrefs={},ysSerial=0;
+async function ysReadQuiet(){
+ const seq=++ysSerial;
+ try{const prefs=await window.__USED2.rpc('used_t2_quiet_prefs',{});
+ if(seq!==ysSerial)return;
+ ysPrefs=prefs;renderStock();
+ }catch{}
+}
+async function ysMute(btn){
+ const d=currentItem,id=d['관리번호'],muted=!stockQuiet(d);btn.disabled=true;
+ const seq=++ysSerial;
+ try{const p=await window.__USED2.rpc('used_t2_quiet_prefs',{p_id:id,p_muted:muted});
+ if(seq===ysSerial)ysPrefs=p;else ysReadQuiet();
+ try{localStorage.removeItem(stockQuietKey(d))}catch{}
+ btn.textContent=quietLabel(d);renderStock();
+ }catch{showToast('설정을 저장하지 못했어요. 다시 시도해 주세요.')}
+ finally{btn.disabled=false}
+}
+async function ysCopy(){
+ try{await navigator.clipboard.writeText(currentItem['관리번호']);showToast('관리번호 복사됨')}
+ catch{prompt('관리번호 복사',currentItem['관리번호'])}
+}
+const ysBands=[[0,10],[10,20],[20,30],[30,50],[50,Infinity]];
+let ysRange=[0,10],ysPeriod='month';
+function ysPrice(){
+ const sel=ysEl('ys-band'),custom=sel.value==='custom';
+ ysEl('ys-custom').hidden=!custom;
+ const lo=Number(ysEl('ys-min').value),hi=ysEl('ys-max').value?Number(ysEl('ys-max').value):Infinity;
+ if(custom&&(!(lo>=0)||!(hi>lo))){showToast('최대 금액을 최소 금액보다 크게 입력해 주세요');return}
+ ysRange=custom?[lo,hi]:ysBands[+sel.value];
+ setStockFilter('price')
+}
+function ysSpec(d){return JSON.stringify(['브랜드','모델명','매입가','용량','색상','등급'].map(k=>String(d[k]||'').trim()))}
+function ysSuffix(d,rows){
+ const id=String(d['관리번호']||'');
+ let n=4;while(n<id.length&&rows.some(x=>x!==d&&String(x['관리번호']).endsWith(id.slice(-n))))n++;
+ return id.slice(-n)
+}
+let ysCounts=new Map();
+function ysMonth(){const t=today().split('-');return new Date(+t[0],+t[1]-1,1)}
+function ysQuick(p,go=false){
+ ysPeriod=p;ysEl('search-sold').value='';
+ if(p==='month')soldMonth=ysMonth();
+ soldMode=p==='month'?'month':'all';
+ if(go)switchTab('sold');else loadSoldData();
+ if(p==='month')loadCashIncomeData(true);
+ ysControls()
+}
+function ysControls(){
+ const searching=!!ysEl('search-sold').value.trim(),monthly=!searching&&soldMode==='month';
+ document.querySelectorAll('#ys-period button').forEach(b=>b.classList.toggle('chosen',!searching&&b.dataset.p===ysPeriod&&(ysPeriod!=='month'||+soldMonth===+ysMonth())));
+ for(const n of [ysEl('cash-section-title')?.parentElement,ysEl('list-cash-income')])if(n)n.classList.toggle('ys-off',!monthly);
+ const label=ysEl('sold-month-label');if(!monthly)label.textContent=searching?'전체 기간 검색':({today:'오늘',week:'이번 주 · 월요일부터',all:'전체 기간'})[ysPeriod]||'전체 기간';
+ label.parentElement.querySelectorAll('button').forEach(b=>b.style.visibility=monthly?'visible':'hidden');
+}
+function ysDaily(data){
+ if(!currentSort.startsWith('date'))return data.map(saleListRow).join('');
+ const groups=new Map();
+ for(const d of data){const k=String(d['판매일']||'날짜 없음').slice(0,10);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d)}
+ return [...groups].map(([k,a])=>{
+ const v=a.reduce((s,d)=>s+num(d['판매가']),0),m=v-a.reduce((s,d)=>s+num(d['매입가']),0);
+ return '<div class="ys-day">'+escapeHtml(k)+' · '+a.length+'건 · '+fmt(v)+' <span style="color:'+ysTone(m)+'">기기마진 '+ysSigned(m)+'</span></div>'+a.map(saleListRow).join('')
+ }).join('')
+}
+window.addEventListener('load',()=>{
+ ysPending();
+ const header=ysEl('header-data-date');header.tabIndex=0;header.role='button';
+ header.onclick=e=>{e.stopPropagation();alert((window.ysAt?'최근 재고 동기화 '+new Date(window.ysAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST':'재고 동기화 기록 없음')+'\n'+(dataSyncingFromCache?'최신 재고 미확인 · 로고를 눌러 다시 불러오세요.':'로고를 누르면 재고를 다시 불러옵니다.'))};
+ header.onkeydown=e=>{if(e.key==='Enter')header.click()};
+});
 let soldMode = 'month';
 let soldData = [];
 let soldSummary = null;
@@ -9776,7 +9870,7 @@ const LOCAL_CACHE_TTL_MS = 1000 * 60 * 30; // v28: 30분
 
 
 // V36: 응답 지연 재시도는 같은 요청번호와 원래 입력값으로 보낸다.
-const MUTATION_NAMES_V36 = new Set(['appAdd','appUpdate','appRestoreStatus','appAddCashIncome','appUpdateCashIncome','appCancelCashIncome']);
+const MUTATION_NAMES_V36 = new Set(['appAdd','appUpdate','appRestoreStatus','appAddCashIncome','appUpdateCashIncome','appCancelCashIncome','appExchange']);
 const PENDING_WRITE_KEY_V36 = 'YESPHONE_PENDING_WRITE_V36';
 let pendingWriteV36 = null;
 let mutationPromiseV36 = null;
@@ -9807,13 +9901,14 @@ async function runMutationClientV36(name,args){
   const signature = mutationSignatureV36(name,args);
   if(mutationPromiseV36) throw new Error('저장 처리 중입니다. 완료 후 다시 시도해 주세요.');
   if(pendingWriteV36 && pendingWriteV36.signature !== signature){
-    throw new Error('이전 저장 결과를 먼저 확인해야 합니다. 같은 내용으로 재시도하거나 관리자 메뉴의 저장 결과 확인을 이용해 주세요.');
+    throw new Error('이전 저장 결과를 먼저 확인해야 합니다. 같은 내용으로 재시도하거나 상단의 저장 결과 확인을 이용해 주세요.');
   }
   if(!pendingWriteV36){
     const random = globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     const callArgs = JSON.parse(JSON.stringify(args));
     const oi = name === 'appUpdate' || name === 'appRestoreStatus' ? 2 : 1;
     callArgs[oi] = Object.assign({}, callArgs[oi] || {}, { requestId: 'u36-' + Date.now() + '-' + random, sort: currentSort });
+    if(name==='appUpdate'&&currentItem&&currentItem['관리번호']===callArgs[oi].expectedManageId)callArgs[oi].ysExpected=currentItem['판매상태']||'재고중';
     savePendingWriteV36({ name, args: callArgs, signature });
   }
   const request = pendingWriteV36;
@@ -9827,7 +9922,7 @@ async function runMutationClientV36(name,args){
     return result;
   }finally{
     remoteEpochV36++;
-    mutationPromiseV36 = null;
+    mutationPromiseV36 = null;ysPending();
   }
 }
 async function checkPendingWriteV36(btn){
@@ -9839,6 +9934,9 @@ async function checkPendingWriteV36(btn){
     if(!result || result.status !== 'success') throw new Error((result && result.message) || '저장 결과 확인 실패');
     maybeShowLogWarning(result);
     await refreshInitialAfterMutation('저장 완료 확인 · 최신 재고 반영', result);
+    if(ysEl('screen-sold').classList.contains('active'))await loadSoldData();
+    if(ysEl('screen-profit').classList.contains('active'))await loadProfitData();
+    if(ysEl('screen-all').classList.contains('active'))switchTab('all');
   }catch(error){ handleError('저장 결과 확인',error); }
   finally{ endAction('pendingCheck',btn); }
 }
@@ -9848,7 +9946,7 @@ function acceptMutationInitialV36(json){
   allData = initial.data || [];
   initialSummary = initial.summary || {};
   hasFullData = false;
-  dataSyncingFromCache = false;
+  dataSyncingFromCache = false; ysStamp();
   setLocalCache('initial',{ data:allData, summary:initialSummary });
   return true;
 }
@@ -10147,7 +10245,7 @@ async function loadData(){
       initialSummary = json.summary || {};
       applyLatestMonthFromSummary();
       setLocalCache('initial', { data: allData, summary: initialSummary });
-      dataSyncingFromCache = false;
+      dataSyncingFromCache = false; ysStamp();
       render();
       // V37: 시작 시 자동 건강검사 제거. 관리 > 운영 도구의 '데이터 상태 점검' 버튼으로 수동 실행한다.
       schedulePrefetch();
@@ -10202,7 +10300,7 @@ async function refreshInitialAfterMutation(message, sourcePayload){
   if(keepSoldMonth && !isNaN(keepSoldMonth)) soldMonth = keepSoldMonth;
 
   setLocalCache('initial', { data: allData, summary: initialSummary });
-  dataSyncingFromCache = false;
+  dataSyncingFromCache = false; ysStamp();
   render();
   // 12/14 종훈 요청: 저장 완료 토스트 제거(오류·경고는 유지) — message 인자는 호환용으로만 남김
 
@@ -10576,7 +10674,7 @@ function matchesSoldSearch(d, q){
 }
 
 function setStockFilter(filter){
-  stockFilter = filter || 'all';
+  stockFilter = filter || 'all';if(stockFilter!=='price')ysEl('ys-price').hidden=true;
   document.querySelectorAll('#stock-filter-bar .filter-chip').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === stockFilter);
   });
@@ -10584,6 +10682,7 @@ function setStockFilter(filter){
 }
 
 function matchesStockFilter(d){
+  if(stockFilter==='price')return num(d['매입가'])>=ysRange[0]*10000&&num(d['매입가'])<ysRange[1]*10000;
   if(stockFilter === 'long') {
     const days = calcDays(d['입고일']);
     return days !== null && days >= 60;
@@ -10596,7 +10695,7 @@ function matchesStockFilter(d){
 }
 
 function stockFilterLabel(){
-  return ({all:'현재 재고', long:'보유 60일 이상', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
+  if(stockFilter==='price')return '매입 '+ysRange[0]+'만 이상'+(isFinite(ysRange[1])?' '+ysRange[1]+'만 미만':'');return ({all:'현재 재고', long:'보유 60일 이상', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
 }
 
 function activeMonthBase(){
@@ -10826,9 +10925,10 @@ function renderStock(){
   const data = sortData(scopedRows.filter(d => matchesSearch(d, q)));
   document.getElementById('count-stock').textContent = data.length + '대';
 
-  const totalCost = scopedRows.reduce((s,d) => s + num(d['매입가']), 0);
+  ysCounts=new Map();for(const d of stockRows){const k=ysSpec(d);ysCounts.set(k,(ysCounts.get(k)||0)+1)}
+  const totalCost = data.reduce((s,d) => s + num(d['매입가']), 0);
   const baseMonth = initialSummary && initialSummary.latestMonth ? new Date(initialSummary.latestMonth) : new Date();
-  const monthSold = Number(initialSummary && initialSummary.monthSoldCount ? initialSummary.monthSoldCount : 0) || 0;
+  const monthSold = String(initialSummary?.latestMonth||'').slice(0,7)===today().slice(0,7)?Number(initialSummary.monthSoldCount||0):[...(window.__USED2?.data()?.items||[]).filter(d=>d['판매상태']==='판매완료'&&String(d['판매일']).startsWith(today().slice(0,7))),...(window.__USED2?.data()?.returns||[]).filter(d=>String(d.orig_sold_date).startsWith(today().slice(0,7)))].length;
   const fallbackMonthPurchase = scopedRows.filter(d => isSameMonth(d['입고일'], baseMonth)).length;
   const monthPurchase = Number(initialSummary && initialSummary.monthPurchaseCount !== undefined ? initialSummary.monthPurchaseCount : fallbackMonthPurchase) || 0;
 
@@ -10837,9 +10937,9 @@ function renderStock(){
   const mini = document.getElementById('stock-mini-summary');
   if(mini){
     mini.innerHTML = `
-      <div><span>${q.trim() ? '검색 전 재고원가' : '재고원가'}</span><b>${fmtShort(totalCost)}</b></div>
-      <div><span>이달판매</span><b>${monthSold}대</b></div>
-      <div><span>이달매입</span><b>${monthPurchase}대</b></div>
+      <div><span>${q.trim()?'검색결과':stockFilter==='all'?'현재재고':'선택재고'}</span><b>${data.length}대</b></div>
+      <div><button onclick="alert('재고원가 '+fmt(${totalCost}))"><span>재고원가</span><b>${fmtShort(totalCost)}</b></button></div>
+      <div><button onclick="ysQuick('month',true)"><span>이달판매 ›</span><b>${monthSold}대</b></button></div>
     `;
   }
   const list = document.getElementById('list-stock');
@@ -10863,21 +10963,12 @@ function stockQuietKey(d){
   return 'yesused.quiet.v1.' + d['관리번호'];
 }
 function stockQuiet(d){
+ if(Object.hasOwn(ysPrefs,d['관리번호']))return ysPrefs[d['관리번호']];
   try { return localStorage.getItem(stockQuietKey(d)) === '1'; }
   catch (_) { return false; }
 }
 function quietLabel(d){
-  return stockQuiet(d) ? '보유일 강조 다시 켜기 · 이 브라우저' : '이 기기 보유일 강조 끄기 · 이 브라우저';
-}
-function toggleStockQuiet(btn){
-  const d = currentItem;
-  if(!d || !d['관리번호']) return;
-  try {
-    if(stockQuiet(d)) localStorage.removeItem(stockQuietKey(d));
-    else localStorage.setItem(stockQuietKey(d), '1');
-  } catch (_) { showToast('브라우저에 표시 설정을 저장할 수 없습니다.'); return; }
-  btn.textContent = quietLabel(d);
-  renderStock();
+  return stockQuiet(d) ? '보유일 강조 다시 켜기 · 내 계정' : '이 기기 보유일 강조 끄기 · 내 계정';
 }
 function stockListRow(d){
   const model = [d['브랜드'], d['모델명'] || '(모델명 없음)'].filter(Boolean).join(' ');
@@ -10887,7 +10978,7 @@ function stockListRow(d){
   const spec = [d['용량'],d['색상'],d['등급'] && String(d['등급']).replace(/급$/, '') + '급']
     .filter(v => v && String(v).trim() && v !== '-').map(escapeHtml);
   if(!spec.length && d['입고일']) spec.push('입고 ' + escapeHtml(d['입고일']));
-  // 12/14 종훈 요청: 재고 목록에선 관리번호 안 보임(상세 화면·전체 번호 검색은 그대로)
+  if(ysCounts.get(ysSpec(d))>1)spec.unshift('#'+escapeHtml(ysSuffix(d,allData)));
   const encoded = encodeItem(d);
   return `<div class="sc-row" role="button" tabindex="0" title="상세/관리 열기" onclick="openDetail('${encoded}')" onkeydown="openDetailByKey(event,'${encoded}')">
     <div class="sc-line"><strong>${escapeHtml(model)}</strong><b>${fmt(d['매입가'])}</b></div>
@@ -10902,6 +10993,7 @@ function ensureSoldMonth(){
   soldMonth = new Date(base.getFullYear(), base.getMonth(), 1);
 }
 function changeSoldMonth(delta){
+ ysPeriod='month';ysEl('search-sold').value='';
   ensureSoldMonth();
   soldMonth = new Date(soldMonth.getFullYear(), soldMonth.getMonth() + delta, 1);
   soldMode = 'month';
@@ -11028,6 +11120,7 @@ async function loadCashIncomeData(silent=false){
   const key = monthParam(soldMonth);
   try{
     const payload = await fetchCashIncomeByKey(key, silent);
+    if(key!==monthParam(soldMonth))return;
     cashIncomeData = payload.data || [];
     cashIncomeSummary = payload.summary || {};
     cashIncomeLoadedKey = key;
@@ -11123,7 +11216,7 @@ function renderSold(){
   const title = document.getElementById('sold-section-title');
   const qRaw = document.getElementById('search-sold')?.value || '';
   const q = qRaw.trim();
-  const isSearchMode = !!q;
+  const isSearchMode = !!q;ysControls();
 
   if(!soldLoadedKey && !isSearchMode){
     if(title) title.textContent = `${soldMonth.getMonth()+1}월 판매완료`;
@@ -11159,14 +11252,20 @@ function renderSold(){
     empty = '전체 판매이력에서 검색 결과가 없습니다';
   }
 
+  if(!isSearchMode&&['today','week'].includes(ysPeriod)){
+ const end=today(),dt=new Date(end+'T00:00:00Z');
+ if(ysPeriod==='week')dt.setUTCDate(dt.getUTCDate()-(dt.getUTCDay()+6)%7);
+ const start=dt.toISOString().slice(0,10);
+ sourceData=sourceData.filter(d=>{const day=String(d['판매일']).slice(0,10);return day>=start&&day<=end});
+ }
   const data = sortSoldData(sourceData.filter(d => isSearchMode ? matchesSoldSearch(d, q) : matchesSearch(d, q)));
   document.getElementById('count-sold').textContent = data.length + '건';
   const totalEl = document.getElementById('sales-list-total');
   if(totalEl) totalEl.textContent = data.length + '건';
 
   if(title){
-    if(isSearchMode) title.textContent = `${q} 검색결과`;
-    else title.textContent = soldMode === 'all' ? '전체 판매완료' : `${soldMonth.getMonth()+1}월 판매완료`;
+    if(isSearchMode) title.textContent = `${q} · 전체 기간 검색`;
+    else title.textContent = soldMode === 'all' ? ({week:'이번 주',today:'오늘',all:'전체'})[ysPeriod]+' 판매완료' : `${soldMonth.getMonth()+1}월 판매완료`;
   }
 
   const totalSales = data.reduce((s,d) => s + num(d['판매가']), 0);
@@ -11175,8 +11274,8 @@ function renderSold(){
   // 새 앱: 반품은 반품한 달 합계마진에서만 환수(월 보기일 때)
   const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered : 0;
   const combinedMargin = totalMargin + cashTotal - returnRecoveredV2;
-  document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, '합계마진');
-  document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${data.map(d => saleListRow(d)).join('')}</div>` : emptyState('0', empty);
+  document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):'기기마진');
+  document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysDaily(data)}</div>` : emptyState('0', empty);
   renderCashIncome();
 }
 
@@ -11278,6 +11377,7 @@ async function loadSoldData(){
 
   try{
     const payload = await fetchSoldDataByKey(key, { month: monthParam(soldMonth), mode: soldMode, sort: currentSort });
+    if(key!==soldKey())return;
     applySoldCache(key, payload);
     renderSold();
     loadCashIncomeData(true);
@@ -11421,14 +11521,14 @@ function openDetail(encoded){
           <strong>${days !== null ? days + '일' : '미입력'}</strong>
         </div>
       </div>
-      <div class="detail-hero-sub">입고일 ${escapeHtml(d['입고일'] || '미입력')}</div>
+      <div class="detail-hero-sub">입고일 ${escapeHtml(d['입고일'] || '미입력')}${d['매입처']?' · '+escapeHtml(d['매입처']):''}</div>
+      ${d['메모']?'<div class="ys-note">'+escapeHtml(d['메모'])+'</div>':''}
     </div>`;
 
   const rows = [
     ['브랜드', d['브랜드']], ['모델명', d['모델명']], ['관리번호', d['관리번호']],
     ['용량', d['용량']], ['색상', d['색상']],
-    ['IMEI', d['IMEI']], ['매입처', d['매입처']],
-    ['메모', d['메모']]
+    ['IMEI', d['IMEI']]
   ];
 
   let soldSec = '';
@@ -11442,7 +11542,7 @@ function openDetail(encoded){
       ['결제방식', detailValueHtml(d['결제방식'])]
     ]
     .map(([k,v]) => `<div class="detail-row"><span class="detail-key">${k}</span>${v}</div>`).join('') +
-    `<div class="detail-warning">판매취소 시 판매정보가 비워지고 재고중으로 복구됩니다.</div>`;
+    `<div class="detail-warning">판매취소는 재고 복귀, 반품은 재고 제외입니다. 원판매 기록은 유지됩니다.</div>`;
   }
 
   const encodedCurrent = encodeItem(d);
@@ -11460,13 +11560,14 @@ function openDetail(encoded){
     : '';
   const preSellCheck = (status === '재고중' || status === '보류') ? buildPreSellCheck(d, days, isLong) : '';
   const detailRows = `<div class="form-divider detail-info-title">상세 정보</div><div class="detail-info-list">` +
-    rows.map(([k,v]) => `<div class="detail-row"><span class="detail-key">${k}</span>${detailValueHtml(v)}</div>`).join('') +
+    rows.map(([k,v]) => `<div class="detail-row"><span class="detail-key">${k}</span>${k==='관리번호'&&v?'<button class="ys-copy" onclick="ysCopy()">'+escapeHtml(v)+' · 복사</button>':detailValueHtml(v)}</div>`).join('') +
     `</div>`;
   const quiet = status === '재고중' && d['관리번호'] && num(d['매입가']) >= 300000
-    ? '<button type="button" class="sc-quiet" onclick="toggleStockQuiet(this)">' + quietLabel(d) + '</button>' : '';
+    ? '<button type="button" class="sc-quiet" onclick="ysMute(this)">' + quietLabel(d) + '</button>' : '';
   const statusSec = statusActionHtml(status);
   document.getElementById('detail-body').innerHTML =
-    heroHtml + topActions + preSellCheck + detailRows + quiet + soldSec + statusSec + bottomActions;
+    d._returned?heroHtml+'<div class="ys-panel">'+escapeHtml(d._returnDate||'')+' '+(d._returnKind==='교환'?'교환':d._returnKind==='판매취소'?'판매취소':'반품')+' 완료 · 원판매 기록 (읽기 전용)</div>'+detailRows+soldSec.split('<div class="detail-warning">')[0]:
+    heroHtml + topActions + preSellCheck + detailRows + quiet + soldSec + (statusSec||bottomActions?'<details class="ys-extra"><summary>상태 변경'+(status==='판매완료'?' · 반품 · 교환 · 판매취소':'')+'</summary>'+statusSec+bottomActions+'</details>':'');
   openModal('modal-detail');
 }
 
@@ -11583,7 +11684,9 @@ function openSellForm(){
   document.getElementById('detail-body').innerHTML = `
     <div class="form-divider">판매 정보 입력</div>
     <div class="form-group inline-field"><label class="form-label">판매일 *</label><input class="form-input" id="s-판매일" type="date" value="${today()}"></div>
-    <div class="form-group inline-field"><label class="form-label">판매가 *</label><input class="form-input" id="s-판매가" type="text" placeholder="0" inputmode="numeric" autocomplete="off" oninput="formatMoneyInputV371(this)"></div>
+    <div class="form-group inline-field"><label class="form-label">판매가 *</label><input class="form-input" id="s-판매가" type="text" placeholder="0" inputmode="numeric" autocomplete="off" oninput="formatMoneyInputV371(this);ysPreview()"></div>
+    <div class="ys-panel" aria-live="polite" id="ys-margin"></div>
+    <details class="ys-extra"><summary>추가 정보 입력 · 판매처 / 결제방식</summary>
     <div class="form-row">
       <div class="form-group"><label class="form-label">판매처</label>
         <select class="form-select" id="s-판매처"><option value="">선택</option><option>매장</option><option>당근</option><option>중고나라</option><option>번개장터</option><option>지인</option><option>도매</option><option>기타</option></select>
@@ -11592,9 +11695,9 @@ function openSellForm(){
         <select class="form-select" id="s-결제방식"><option value="">선택</option><option>현금</option><option>카드</option><option>계좌</option><option>혼합</option></select>
       </div>
     </div>
-    <button class="btn-sell" onclick="submitSell(this)">판매완료 처리</button>
+    </details><button class="btn-sell" onclick="submitSell(this)">판매완료 처리</button>
     <button class="btn-ghost" onclick="openDetail('${encodeItem(currentItem)}')">뒤로</button>
-  `;
+  `;ysPreview();
 }
 
 function generateId(){
@@ -11683,6 +11786,8 @@ async function submitEdit(btn){
     updates['판매가'] = moneyValueV371('e-판매가');
     updates['판매처'] = document.getElementById('e-판매처')?.value || '';
     updates['결제방식'] = document.getElementById('e-결제방식')?.value || '';
+    if(!isValidDate(updates['판매일'])||num(updates['판매가'])<=0){showToast('판매일과 판매가를 확인하세요');return}
+    if(!ysCheck({...currentItem,...updates},num(updates['판매가']),updates['판매일']))return;
     updates['마진'] = num(updates['판매가']) - num(updates['매입가']);
   }
 
@@ -11719,6 +11824,7 @@ async function submitSell(btn){
   const salePrice = parseFloat(moneyValueV371('s-판매가')) || 0;
   if(!saleDate || !isValidDate(saleDate)){ showToast('판매일을 정확히 입력하세요'); return; }
   if(!salePrice || salePrice <= 0){ showToast('판매가는 0원보다 커야 합니다'); return; }
+  if(!ysCheck(currentItem,salePrice,saleDate))return;
 
   const updates = {
     '판매일': saleDate,
@@ -11753,7 +11859,7 @@ function cancelSaleFromRow(encoded){
 async function cancelSale(){
   if(blockIfSyncing()) return;
   if(!currentItem || !currentItem._rowNum){ showToast('취소할 항목을 찾지 못했습니다'); return; }
-  if(!confirm('판매취소를 진행할까요? 판매정보가 비워지고 재고중으로 복구됩니다.')) return;
+  if(!confirm('판매취소 후 재고로 복귀합니다. 원판매 기록은 유지됩니다.\n이번 달 마진 변동 '+ysSigned(num(currentItem['매입가'])-num(currentItem['판매가']))+'\n진행할까요?'))return;
   if(!beginAction('cancelSale', '판매취소 처리 중')) return;
   const updates = {
     '판매상태':'재고중',
@@ -11787,8 +11893,8 @@ async function processStatus(targetStatus){
   const label = labels[targetStatus] || '상태변경';
   const messages = {
     '매입취소':'매입취소 처리할까요? 현재재고와 재고원가에서 제외됩니다. 데이터는 삭제되지 않고 이력에 남습니다.',
-    '반품':'반품 처리할까요? 현재재고·재고원가·판매손익 계산에서 제외됩니다.',
-    '숨김':'숨김 처리할까요? 앱 화면과 주요 계산에서 제외됩니다. 필요하면 구글시트에서 상태를 재고중으로 바꿔 복구할 수 있습니다.',
+    '반품':currentItem['판매상태']==='판매완료'?'반품 후 재고에서 제외됩니다. 원판매 기록은 유지됩니다.\n이번 달 마진 변동 '+ysSigned(num(currentItem['매입가'])-num(currentItem['판매가']))+'\n진행할까요?':'반품 후 현재 재고와 재고원가에서 제외할까요?',
+    '숨김':'숨김 처리할까요? 앱 화면과 주요 계산에서 제외됩니다. 필요하면 관리 탭에서 숨김 내역을 열어 복구할 수 있습니다.',
     '폐기':'폐기 처리할까요? 현재재고와 재고원가에서 제외됩니다.'
   };
   if(!confirm(messages[targetStatus] || '상태를 변경할까요?')) return;
@@ -11961,7 +12067,7 @@ function renderProfitMonth(){
   statsEl.innerHTML = statsBar([
     {val:(m.soldCount ?? (m.soldRows||[]).length)+'건', label:'판매건수', color:'var(--blue)'},
     {val:fmtShort(m.sales), label:'판매금액', color:'var(--text)'},
-    {val:fmtShort(totalIncomeForBar), label:'합계마진', color:totalIncomeForBar>=0?'var(--green)':'var(--red)'}
+    {val:fmtShort(totalIncomeForBar), label:'합계마진', color:totalIncomeForBar===0?'#667085':totalIncomeForBar>0?'var(--green)':'var(--red)'}
   ]);
   // V60: 현재월 조회 시 실제 오늘 날짜를 표시한다. 예: 5월 21일 기준
   const todayLocal = new Date();
@@ -11990,22 +12096,12 @@ function renderProfitMonth(){
 
   document.getElementById('profit-summary-month').innerHTML = `
     <div class="profit-summary-v59">
-      <div class="profit-main-card">
-        <div class="profit-main-label">이번달 합계마진</div>
-        <div class="profit-main-value ${totalCls}">${(totalIncome > 0 ? '+' : '') + fmt(totalIncome)}</div>
-        <div class="profit-main-sub">중고 ${marginText} · 현금 ${cashSignedV40(cashIncome)}${Number(m.returnRecovered||0) ? ' · 반품 −' + fmt(Number(m.returnRecovered)) : ''}</div>
-      </div>
-      <div class="profit-main-card cash-profit-card">
-        <div class="profit-main-label">현금성수익</div>
-        <div class="profit-main-value ${cashCls}">${cashSignedV40(cashIncome)}</div>
-        <div class="profit-main-sub">선불/충전/케이스/지원금 · ${cashCount}건</div>
-      </div>
       <div class="profit-info-block cash-profit-total">
         <div class="profit-block-title">합계마진 구성 <span class="profit-block-hint">손익 반영</span></div>
         ${summaryRows([
-          ['중고 판매마진', marginText, marginCls],
-          ['현금성수익', cashSignedV40(cashIncome), cashCls],
-          ...(Number(m.returnRecovered||0) ? [['반품 ' + Number(m.returnCount||0) + '건', '−' + fmt(Number(m.returnRecovered)), 'neg']] : []),
+          ['기기마진', marginText, marginCls],
+          ['현금성수익 '+cashCount+'건', cashSignedV40(cashIncome), cashCls],
+          ...(Number(m.returnRecovered||0) ? [['반품 ' + Number(m.returnCount||0) + '건', ysSigned(-Number(m.returnRecovered)), m.returnRecovered>0?'neg':'pos']] : []),
           ['합계마진', (totalIncome > 0 ? '+' : '') + fmt(totalIncome), totalCls]
         ])}
       </div>
@@ -12014,13 +12110,13 @@ function renderProfitMonth(){
         ${summaryRows([
           ['판매금액', fmt(m.sales), ''],
           ['매입원가', fmt(m.soldCost), ''],
-          ['마진율', marginRateText, marginCls]
+          ['기기 마진율', marginRateText, marginCls],['대당 기기마진',m.soldCount?fmt(Math.round(m.margin/m.soldCount)):'—',marginCls]
         ])}
       </div>
       <div class="profit-info-block">
         <div class="profit-block-title">재고 참고 <span class="profit-block-hint">현재 기준</span></div>
         ${summaryRows([
-          ['이번달 입고원가', fmt(m.newPurchase), ''],
+          ['조회 월 입고원가', fmt(m.newPurchase), ''],
           ['현재 재고원가', fmt(m.stockCost), ''],
           ['현재 재고수량', currentStockCount+'대', currentStockCount ? '' : 'zero']
         ])}
@@ -12029,15 +12125,15 @@ function renderProfitMonth(){
   `;
   const soldRows = sortData(m.soldRows || []);
   document.getElementById('count-profit-sales').textContent = soldRows.length+'건';
-  document.getElementById('list-profit-sales').innerHTML = soldRows.length ? `<div class="sales-list-native profit-sales-list">${soldRows.map(d => saleListRow(d)).join('')}</div>` : emptyState('0','이번달 판매완료 내역이 없습니다');
+  document.getElementById('list-profit-sales').innerHTML = soldRows.length ? `<div class="sales-list-native profit-sales-list">${soldRows.map(d => saleListRow(d)).join('')}</div>` : emptyState('0','선택 월 판매완료 내역이 없습니다');
 }
 function renderProfitYear(){
   const year = profitMonth.getFullYear();
   const rows = profitRemote.yearRows || [];
   document.getElementById('profit-year-title').textContent = `${year}년 연도별 손익`;
   document.getElementById('profit-year-table').innerHTML = `<div class="profit-table">
-    <div class="profit-row head"><div>월</div><div class="num">판매</div><div class="num">판매금액</div><div class="num">마진</div></div>
-    ${rows.map(r => `<div class="profit-row ${r.month===profitMonth.getMonth()+1?'current':''}"><div>${r.month}월</div><div class="num">${r.soldCount}건</div><div class="num">${fmtShort(r.sales)}</div><div class="num ${r.margin>0?'pos':(r.margin<0?'neg':'zero')}">${fmtShort(r.margin)}</div></div>`).join('')}
+    <div class="profit-row head"><div>월</div><div class="num">판매</div><div class="num">판매금액</div><div class="num">기기마진<br>합계마진</div></div>
+    ${rows.map(r => `<div class="profit-row ${r.month===profitMonth.getMonth()+1?'current':''}"><div>${r.month}월</div><div class="num">${r.soldCount}건</div><div class="num">${fmtShort(r.sales)}</div><div class="num ${r.margin>0?'pos':(r.margin<0?'neg':'zero')}">${fmtShort(r.margin)}<br><b style="color:${ysTone(r.totalIncome)}">${fmtShort(r.totalIncome)}</b></div></div>`).join('')}
   </div>`;
 }
 function renderProfitDetail(){
@@ -12073,13 +12169,12 @@ function renderProfitDetail(){
       <div class="analysis-item"><span class="name">분석 판매건수</span><span class="value">${soldCount}건</span></div>
       <div class="analysis-item"><span class="name">평균 회전일</span><span class="value">${avgTurnText}</span></div>
       <div class="analysis-item"><span class="name">브랜드 분석</span><span class="value">${brandCount ? brandCount+'개 브랜드' : '-'}</span></div>
-      <div class="analysis-item"><span class="name">현재 장기재고 원가</span><span class="value ${longStockCost?'warn':''}">${fmt(longStockCost)}</span></div>
     </div>
     ${analysisCard(scopeShort + ' 고마진 TOP 10', detailData.top || [], d => [d['모델명']||'(모델명 없음)', '+'+fmt(d._margin), 'pos'], '해당 기준 판매완료 데이터가 없습니다')}
     ${analysisCard(scopeShort + ' 저마진/손실 TOP 10', detailData.low || [], d => [d['모델명']||'(모델명 없음)', (d._margin>=0?'+':'')+fmt(d._margin), d._margin>=0?'pos':'neg'], '해당 기준 판매완료 데이터가 없습니다')}
     ${analysisCard(scopeShort + ' 손실 판매만', detailData.loss || [], d => [d['모델명']||'(모델명 없음)', fmt(d._margin), 'neg'], '해당 기준 손실 판매가 없습니다')}
     ${analysisCard(scopeShort + ' 브랜드별 판매/마진', detailData.brandSummary || [], d => [d.brand+' · '+d.count+'건', (d.margin>=0?'+':'')+fmtShort(d.margin)+' / '+fmtShort(d.sales), d.margin>=0?'pos':'neg'], '브랜드별 판매 데이터가 없습니다')}
-    ${analysisCard('현재 장기재고 TOP 10', currentStock.longStock || [], d => [d['모델명']||'(모델명 없음)', '보유 '+d._days+'일 · '+fmt(d['매입가']), 'neg'], '60일 이상 장기재고가 없습니다')}
+    <details class="ys-extra"><summary>보유기간별 재고 보기</summary><div>60일 이상 원가 ${fmt(longStockCost)}</div>${analysisCard('보유기간 TOP 10', currentStock.longStock || [], d => [d['모델명']||'(모델명 없음)', '보유 '+d._days+'일 · '+fmt(d['매입가']), ''], '60일 이상 보유한 재고가 없습니다')}</details>
   `;
 }
 function analysisCard(title, rows, mapper, emptyText){
@@ -13444,8 +13539,8 @@ function formatHeaderDataDateV80(value){
 function updateHeaderDataDateV80(){
   const el = document.getElementById('header-data-date-text');
   if(!el) return;
-  // 헤더는 실제 화면 확인용 날짜라 서버/캐시 UTC 날짜가 아니라 한국시간 오늘 날짜를 우선 표시한다.
-  el.textContent = formatHeaderDataDateV80(new Date());
+  const at=window.ysAt;
+  el.textContent = !ysEl('stock-retry').hidden?'동기화 실패':dataSyncingFromCache||!at?'동기화 중':new Date(at+32400000).toISOString().slice(5,16).replace('-','.').replace('T',' ')+' 동기화';
 }
 (function(){
   const originalLoadData = window.loadData;
@@ -13648,9 +13743,35 @@ html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
 /* used2-hide-missing: 상세 창에서 비어 있는 줄(미입력)은 안 보이게 — 용량·색상·IMEI·메모 등 (종훈 요청 12/1). 정보 수정 창은 그대로 전부 보임 */
 html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
-<script src="used2-addform.js?v=20261201-5"></script>
-<script src="used2-exchange.js?v=20261204-1"></script>
-<script src="used2-stats.js?v=20261208-1"></script>
+<script src="used2-addform.js?v=20261214-6"></script>
+<script src="used2-exchange.js?v=20261214-6"></script>
+<script src="used2-stats.js?v=20261214-6"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
-</body>
+<style>
+.ys-off,[hidden]#ys-price,[hidden]#ys-pending{display:none!important}
+#stock-mini-summary.sc-kpi{grid-template-columns:1fr 1.4fr 1fr}
+.sc-kpi button{display:grid;gap:6px;justify-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit}
+.ys-panel,.ys-extra,.ys-note,.ys-day,#ys-period,#ys-recent{font-size:32px;color:#344054;line-height:1.5;margin:16px 0;overflow-wrap:anywhere}
+.ys-day,.ys-panel,.ys-extra summary{padding:20px;background:#f4f6f8;border-radius:22px}
+.ys-day{font-size:29px;margin:0;border-radius:0}.ys-day span{float:right}
+.ys-extra summary{cursor:pointer;margin-bottom:18px}
+.ys-panel :is(button,select,input),#ys-period button,#ys-recent button,.ys-copy{color:inherit;font:inherit;padding:15px;border:1px solid #dce1e7;border-radius:19px;background:white;cursor:pointer}
+.ys-copy{font-size:30px;color:#344054}#ys-custom input{width:145px}#ys-custom{margin-top:16px}
+#ys-period{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#ys-period .chosen{background:white;color:inherit;box-shadow:inset 0 0 0 3px #ff914a}
+#ys-recent{display:flex;gap:12px;overflow:auto;white-space:nowrap;font-size:29px}
+#detail-body .detail-actions.top-actions:not(.single){grid-template-columns:1fr 1.65fr!important}
+#detail-body .top-actions .btn-ghost{background:#f2f4f7!important;color:#344054!important}
+#profit-year-table .profit-row{height:auto!important;line-height:1.45!important;padding-block:18px!important}
+#screen-sold .margin.pos,#screen-profit .pos,#detail-body .pos{color:#15803d!important}
+#screen-sold .margin.neg,#screen-profit .neg,#detail-body .neg{color:#b42318!important}
+#screen-sold .margin.zero,#screen-profit .zero{color:#667085!important}
+#screen-stock input[type=search]::-webkit-search-cancel-button,#screen-sold input[type=search]::-webkit-search-cancel-button{-webkit-appearance:searchfield-cancel-button;cursor:pointer}
+#app #screen-profit .hero-card .stat-card:nth-child(3) .stat-val[style*="667085"],#app .u2v .u2-kpi.zero b{color:#667085!important}
+#app .u2v .u2-kpi.green b{color:#15803d!important}
+#app #screen-profit .cash-profit-total{background:#fff!important;border-color:#f3e8df!important}
+#app .u2v .u2-row>span{font-size:31px;overflow-wrap:anywhere}
+#app #screen-sold .ys-off{display:none!important}
+#screen-stats .ys-panel button{margin:8px}#screen-stats .ys-panel summary{cursor:pointer}
+</style></body>
 </html>

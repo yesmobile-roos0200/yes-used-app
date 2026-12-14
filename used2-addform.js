@@ -38,7 +38,7 @@
     brandBox.innerHTML = '<label class="form-label">브랜드</label><div class="u2-brand" id="u2-brand">' + BRANDS.map(x => '<button type="button" data-b="' + x[1] + '">' + x[0] + '</button>').join('') + '</div>';
     const priceBox = document.createElement('div'); priceBox.id = 'u2-price-box';
     priceBox.innerHTML = '<div class="u2-prices" id="u2-price-chips">' + PRICES.map(v => '<button type="button" data-v="' + v + '">' + won(v) + '</button>').join('') + '</div>' +
-      '<div class="u2-add">' + [10000, 50000, 100000].map(v => '<button type="button" data-add="' + v + '">+' + won(v) + '</button>').join('') + '<button type="button" class="clear" data-clear="1">지우기</button></div>';
+      '<div class="u2-add">' + [-10000,10000, 50000, 100000].map(v => '<button type="button" data-add="' + v + '">' + (v<0?'−':'+') + won(Math.abs(v)) + '</button>').join('') + '<button type="button" class="clear" data-clear="1">지우기</button></div>';
     // 매입처: 입력칸은 숨기고(저장은 그 칸 값 그대로) 버튼 6개로 고름
     const supInput = gSup.querySelector('input'); if (supInput) supInput.style.display = 'none';
     const supBtns = document.createElement('div'); supBtns.className = 'u2-sup'; supBtns.id = 'u2-sup';
@@ -56,12 +56,22 @@
       if (b.closest('#u2-brand')) setBrand(b.dataset.b);
       else if (b.closest('#u2-sup')) setSup(b.dataset.s);
       else if (b.closest('#u2-price-chips')) setPrice(Number(b.dataset.v));
-      else if (b.dataset.add) setPrice(curPrice() + Number(b.dataset.add));
+      else if (b.dataset.add) setPrice(Math.max(0,curPrice() + Number(b.dataset.add)));
       else if (b.dataset.clear) setPrice(0);
     });
   }
   function onOpen() {
     build();
+    const recent=el('ys-recent')||document.createElement('div');recent.id='ys-recent';recent.replaceChildren();
+    grp('f-모델명').after(recent);
+    const names=new Set();
+    for(const d of [...(window.__USED2?.data()?.items||[])].sort((x,y)=>String(y['입고일']).localeCompare(String(x['입고일']))||y._rowNum-x._rowNum)){
+      const m=String(d['모델명']||'').trim();
+      if(!m||names.has(m)||['숨김','매입취소','폐기'].includes(d['판매상태']))continue;
+      names.add(m);const b=document.createElement('button');b.type='button';b.textContent=m;
+      b.onclick=()=>{el('f-모델명').value=m;setBrand(d['브랜드']||'기타');applyModelSuggestion('f',false);mark()};
+      recent.append(b);if(names.size>=5)break;
+    }
     const sup = el('f-매입처'); if (sup) sup.value = '매장';
     const more = el('u2-more'), tg = el('u2-more-toggle'); if (more) { more.classList.remove('open'); tg.textContent = '더 입력 ▾'; }
     mark();
@@ -78,7 +88,7 @@
     '#modal-add .u2-prices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-4px 0 12px}' +
     '#modal-add .u2-prices button{height:88px;border:2px solid #C9DAFF;background:var(--blue2);color:var(--blue);border-radius:22px;font-size:34px;font-weight:900;cursor:pointer}' +
     '#modal-add .u2-prices button.active{background:var(--blue);border-color:var(--blue);color:#fff}' +
-    '#modal-add .u2-add{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 26px}' +
+    '#modal-add .u2-add{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 26px}' +
     '#modal-add .u2-add button{height:80px;border:2px solid var(--line);background:var(--surface);color:var(--text2);border-radius:22px;font-size:30px;font-weight:900;cursor:pointer}' +
     '#modal-add .u2-add button.clear{color:#98A2B3;font-size:26px}' +
     '#modal-add .u2-brand button:active,#modal-add .u2-prices button:active,#modal-add .u2-add button:active{transform:scale(.97)}' +

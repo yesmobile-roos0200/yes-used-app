@@ -1,5 +1,5 @@
 /* 중고관리앱 새 앱 · 통계·관리 탭 새로 짜기 (12/3 종훈 "취합해서 진행", #115 화면안, 중고앱 담당 Claude)
- * 통계: 이번 달 한 줄 · 고가 장기재고 · 6개월 막대 · 90일 모델 TOP5 · 반품/교환 · 손볼 것
+ * 통계: 이번 달 한 줄 · 고가 장기재고 · 6개월 막대 · 90일 모델 TOP5 · 반품/교환 · 확인 필요
  * 관리: 상태 3줄 · 상태별 대수 · 반품/교환/매입취소/숨김 내역 + 재고복구 · 월별 CSV
  * 숫자: 월 합계는 DB used_t2_stats(= 읽기 API summary와 같은 계산), 목록은 새 앱 데이터.
  */
@@ -47,7 +47,32 @@
   // 12/5 (#124): 고가 장기재고 기준은 DB 설정 하나(used_t2_settings 'highage') — 월간 탭도 같은 값을 읽음
   let HIGH = { price: 500000, days: 30 };
   const cfg = () => Object.assign({ price: 500000, days: 30 }, HIGH);
-  const setCfg = c => { HIGH = { price: c.price, days: c.days }; window.__USED2.rpc('used_t2_set_highage', { p_price: c.price, p_days: c.days }).catch(e => console.warn('[u2 highage]', e)); };
+  let draft=null,saving=false;
+  function insights(items,stock){
+    const end=today(),start=new Date(Date.parse(end)-29*86400000).toISOString().slice(0,10);
+    const sales=items.filter(x=>x['판매상태']==='판매완료'&&!x._returned&&x['판매일']>=start&&x['판매일']<=end);
+    const models=new Map(),bands=ysBands.map(()=>[]);
+    const model=x=>String(x['모델명']||'').trim();
+    for(const x of sales){
+      const k=model(x);
+      if(k)models.set(k,(models.get(k)||0)+1);
+      const v=Number(x['매입가']);const i=ysBands.findIndex(([l,h])=>v>=l*10000&&v<h*10000);
+      if(i>=0)bands[i].push(x)
+    }
+    const rows=[...models].sort((a,b)=>b[1]-a[1]).map(([k,n])=>{
+      const left=stock.filter(x=>model(x)===k).length;
+      const hint=!left?'품절':left<n?'보충 검토':'유지';
+      return '<div class="u2-row"><span class="t">'+esc(k)+'</span><span>판매 '+n+' · 재고 '+left+' · '+hint+'</span></div>'
+    });
+    return '<div class="u2-title">최근 30일 · 매입 참고</div><div class="u2-card"><div class="ys-panel">반품된 원판매 제외 · 재고가 판매량보다 적으면 보충 검토</div>'+(rows.slice(0,5).join('')||'판매 내역 없음')+
+      (rows.length>5?'<details class="ys-extra"><summary>나머지 '+(rows.length-5)+'개 모델</summary>'+rows.slice(5).join('')+'</details>':'')+'</div>'+
+      '<div class="u2-title">매입가별 판매 · 최근 30일</div><div class="u2-card"><div class="ys-panel">구간 시작 금액 포함 · 판매량 / 대당 마진 / 평균 보유일</div>'+
+      bands.map((a,i)=>{
+        const n=a.length,m=a.reduce((s,x)=>s+Number(x['판매가'])-Number(x['매입가']),0);
+        const ds=a.map(x=>(Date.parse(x['판매일'])-Date.parse(x['입고일']))/86400000).filter(v=>Number.isFinite(v)&&v>=0);
+        return '<div class="u2-row"><span>'+['10만 미만','10~20만','20~30만','30~50만','50만 이상'][i]+'</span><span>'+n+'대 / '+(n?won(Math.round(m/n)):'—')+' / '+(ds.length?Math.round(ds.reduce((s,v)=>s+v,0)/ds.length)+'일':'—')+'</span></div>'
+      }).join('')+'</div>'
+  }
   let STATS = null, open = {};
 
   async function getData() { await window.__USED2.load(false); return window.__USED2.data(); }
@@ -84,7 +109,7 @@
     try { [S, D] = await Promise.all([getStats(force), getData()]); } catch (e) { h.innerHTML = '<div class="u2-empty">불러오지 못했습니다: ' + esc(e.message) + '</div>'; return; }
     const mons = S.months || [], cur = mons[mons.length - 1] || {};
     const items = D.items || [], stock = items.filter(x => String(x['판매상태'] || '재고중') === '재고중');
-    const c = cfg();
+    const c = draft||cfg();
     const high = stock.filter(x => Number(x['매입가'] || 0) >= c.price && days(x['입고일']) >= c.days).sort((a, b) => days(b['입고일']) - days(a['입고일']));
     const ym = String(cur.month || today().slice(0, 7));
     const rets = (D.returns || []).filter(t => String(t.return_date || '').slice(0, 7) === ym);
@@ -97,27 +122,28 @@
     html += '<div class="u2-title">' + Number(ym.slice(5, 7)) + '월 <small>오늘 ' + (S.today ? S.today.sold_count : 0) + '대 · 마진 ' + won(S.today ? S.today.net_margin : 0) + '</small></div>';
     html += '<div class="u2-kpis"><div class="u2-kpi blue"><span>판매</span><b>' + (cur.sold_count || 0) + '대</b></div>' +
       '<div class="u2-kpi"><span>판매금액</span><b>' + man(cur.sold_amount) + '</b></div>' +
-      '<div class="u2-kpi ' + (inc >= 0 ? 'green' : 'red') + '"><span>중고수익</span><b>' + man(inc) + '</b></div></div>';
-    html += '<div class="u2-card" style="margin-top:14px"><div class="u2-line"><span>순마진 <b>' + won(cur.net_margin) + '</b></span>' +
-      (Number(cur.return_count || 0) ? '<span>반품 ' + cur.return_count + '건 <b>−' + Number(cur.return_recovered || 0).toLocaleString('ko-KR') + '원</b></span>' : '') +
+      '<div class="u2-kpi ' + (inc===0?'zero':inc>0?'green':'red') + '"><span>합계마진</span><b>' + man(inc) + '</b></div></div>';
+    html += '<div class="u2-card" style="margin-top:14px"><div class="u2-line"><span>기기마진 <b>' + won(cur.net_margin) + '</b></span>' +
+      (Number(cur.return_count || 0) ? '<span>반품 ' + cur.return_count + '건 <b>' + ysSigned(-Number(cur.return_recovered || 0)) + '</b></span>' : '') +
       '<span>매입 ' + (cur.buy_count || 0) + '대 <b>' + won(cur.buy_amount) + '</b></span></div></div>';
-    // 손볼 것
+    html+=insights(items,stock);
     const fix = [];
-    if (noCap.length) fix.push(['용량 빈칸', noCap.length + '대', 'amber', 'cap']);
+    if(noCap.length)html+='<details class="ys-extra"><summary>선택 정보 · 용량 미입력 보기</summary>'+noCap.map(x=>itemRow(x,won(x['매입가']),x['입고일'])).join('')+'</details>';
     if (zeroBuy.length) fix.push(['매입가 0원', zeroBuy.length + '대', 'red', 'zero']);
-    if (ms.cls === 'red' || ms.cls === 'amber') fix.push(['시트 거울 ' + ms.label, hm(ms.m && ms.m.at), ms.cls, '']);
+    if (ms.cls === 'red' || ms.cls === 'amber') fix.push(['구글시트 동기화 ' + ms.label, hm(ms.m && ms.m.at), ms.cls, '']);
     if (fix.length) {
       html += '<div class="u2-title">손볼 것</div><div class="u2-card">' + fix.map(f => '<button class="u2-row" data-open="' + f[3] + '"><span class="t">' + f[0] + '</span><span class="r"><span class="u2-badge ' + f[2] + '">' + f[1] + '</span></span></button>' +
         (open[f[3]] ? (f[3] === 'cap' ? noCap : zeroBuy).map(x => itemRow(x, won(x['매입가']), x['입고일'])).join('') : '')).join('') + '</div>';
     }
     // 고가 장기재고
-    html += '<div class="u2-title">고가 장기재고</div><div class="u2-card"><div class="u2-chips"><button class="u2-chip" data-k="price">' + (c.price / 10000) + '만↑</button><button class="u2-chip" data-k="days">' + c.days + '일↑</button></div>' +
+    html += '<div class="u2-title">고가 재고 · 공유 기준</div><div class="u2-card"><div class="u2-chips"><button class="u2-chip" data-k="price">' + (c.price / 10000) + '만↑</button><button class="u2-chip" data-k="days">' + c.days + '일↑</button></div>' +
+      (draft?'<div class="ys-panel">미리보기 · 저장 시 월간 앱에도 반영됩니다.<button id="ys-commit">기준 저장</button><button id="ys-undo">취소</button></div>':'')+
       '<button class="u2-row" data-open="high"><span class="t">' + high.length + '대</span><span class="r">' + won(high.reduce((a, x) => a + Number(x['매입가'] || 0), 0)) + '</span></button>' +
       (open.high ? high.map(x => itemRow(x, won(x['매입가']), days(x['입고일']) + '일')).join('') : '') + '</div>';
     // 반품·교환
     if (rets.length) {
-      html += '<div class="u2-title">반품·교환</div><div class="u2-card"><button class="u2-row" data-open="ret"><span class="t">' + rets.length + '건</span><span class="r">−' + rets.reduce((a, t) => a + Number(t.recovered || 0), 0).toLocaleString('ko-KR') + '</span></button>' +
-        (open.ret ? rets.map(t => { const x = items.find(i => String(i['관리번호']).toUpperCase() === String(t.manage_id).toUpperCase()) || {}; return '<div class="u2-row"><span><div class="t">' + esc((x['모델명'] || t.manage_id) + ' · ' + t.kind) + '</div><div class="s">판매 ' + esc(t.orig_sold_date || '') + ' → ' + esc(t.return_date) + '</div></span><span class="r">−' + Number(t.recovered || 0).toLocaleString('ko-KR') + '</span></div>'; }).join('') : '') + '</div>';
+      html += '<div class="u2-title">반품·교환</div><div class="u2-card"><button class="u2-row" data-open="ret"><span class="t">' + rets.length + '건</span><span class="r">' + ysSigned(-rets.reduce((a, t) => a + Number(t.recovered || 0), 0)) + '</span></button>' +
+        (open.ret ? rets.map(t => { const x = items.find(i => String(i['관리번호']).toUpperCase() === String(t.manage_id).toUpperCase()) || {}; return '<div class="u2-row"><span><div class="t">' + esc((x['모델명'] || t.manage_id) + ' · ' + t.kind) + '</div><div class="s">판매 ' + esc(t.orig_sold_date || '') + ' → ' + esc(t.return_date) + '</div></span><span class="r">' + ysSigned(-Number(t.recovered || 0)) + '</span></div>'; }).join('') : '') + '</div>';
     }
     // 6개월 막대
     html += '<div class="u2-title">6개월 <small>반품 뺀 중고수익 · 판매 대수</small></div><div class="u2-card"><div class="u2-bars">' + mons.map(m => {
@@ -128,7 +154,16 @@
     html += '<div class="u2-title">90일 많이 판 모델</div><div class="u2-card">' + (top.length ? top.map(t => '<div class="u2-h"><div class="n">' + esc(t.model) + '<span>' + t.cnt + '대 · 평균 ' + won(t.avg_margin) + '</span></div><div class="track"><div class="fill" style="width:' + Math.round(t.cnt / topMax * 100) + '%"></div></div></div>').join('') : '<div class="u2-empty">없음</div>') + '</div>';
     h.innerHTML = html;
     h.querySelectorAll('[data-open]').forEach(b => { if (!b.dataset.open) return; b.onclick = () => { open[b.dataset.open] = !open[b.dataset.open]; renderStats(false); }; });
-    h.querySelectorAll('.u2-chip').forEach(b => b.onclick = () => { const cc = cfg(); if (b.dataset.k === 'price') cc.price = PRICE_OPTS[(PRICE_OPTS.indexOf(cc.price) + 1) % PRICE_OPTS.length]; else cc.days = DAY_OPTS[(DAY_OPTS.indexOf(cc.days) + 1) % DAY_OPTS.length]; setCfg(cc); renderStats(false); });
+    h.querySelectorAll('.u2-chip').forEach(b => b.onclick = () => { if(saving)return;const cc = {...(draft||cfg())}; if (b.dataset.k === 'price') cc.price = PRICE_OPTS[(PRICE_OPTS.indexOf(cc.price) + 1) % PRICE_OPTS.length]; else cc.days = DAY_OPTS[(DAY_OPTS.indexOf(cc.days) + 1) % DAY_OPTS.length]; draft=cc; renderStats(false); });
+    if(draft){
+      h.querySelector('#ys-undo').onclick=()=>{if(!saving){draft=null;renderStats(false)}};
+      h.querySelector('#ys-commit').onclick=async()=>{
+        if(saving)return;saving=true;
+        try{const r=await window.__USED2.rpc('used_t2_set_highage',{p_price:draft.price,p_days:draft.days});HIGH=r;S.highage=r;draft=null;renderStats(false)}
+        catch{showToast('기준 저장 실패 · 기존 기준이 유지됩니다.')}
+        finally{saving=false}
+      }
+    }
   }
 
   // ───────── 관리 ─────────
@@ -146,16 +181,16 @@
     const rets = (D.returns || []).slice().sort((a, b) => Number(b.id) - Number(a.id));
     let html = '<div class="u2-title">상태</div><div class="u2-card">' +
       '<div class="u2-row"><span class="t">마지막 저장</span><span class="r">' + hm(st.last_saved_at) + '</span></div>' +
-      '<div class="u2-row"><span class="t">시트 거울</span><span class="r"><span class="u2-badge ' + ms.cls + '">' + ms.label + '</span>' + (ms.m ? hm(ms.m.at) : '') + '</span></div>' +
-      '<div class="u2-row"><span class="t">DB 백업</span><span class="r">' + (bk ? hm(bk.at) : '-') + '</span></div></div>';
-    html += '<div class="u2-title">상태별</div><div class="u2-grid">' + order.filter(k => by[k] || k === '재고중' || k === '판매완료').map(k => '<div class="u2-mini"><span>' + k + '</span><b>' + (by[k] || 0) + '</b></div>').join('') + '</div>';
+      '<div class="u2-row"><span class="t">구글시트 동기화</span><span class="r"><span class="u2-badge ' + ms.cls + '">' + ms.label + '</span>' + (ms.m ? hm(ms.m.at) : '') + '</span></div>' +
+      '<div class="u2-row"><span class="t">데이터 백업</span><span class="r">' + (bk ? hm(bk.at) : '-') + '</span></div></div>';
+    html += '<div class="u2-title">재고 상태별 현황</div><div class="u2-grid">' + order.filter(k => by[k] || k === '재고중' || k === '판매완료').map(k => '<div class="u2-mini"><span>' + k + '</span><b>' + (by[k] || 0) + '</b></div>').join('') + '</div>';
     const sect = (key, title, list, rowFn) => '<div class="u2-title">' + title + '</div><div class="u2-card"><button class="u2-row" data-open="' + key + '"><span class="t">' + list.length + '건</span><span class="r">' + (open[key] ? '접기' : '보기') + '</span></button>' + (open[key] ? list.slice(0, 100).map(rowFn).join('') : '') + '</div>';
-    html += sect('a-ret', '반품·교환', rets, t => { const x = items.find(i => String(i['관리번호']).toUpperCase() === String(t.manage_id).toUpperCase()) || {}; return '<div class="u2-row"><span><div class="t">' + esc((x['모델명'] || t.manage_id) + ' · ' + t.kind) + '</div><div class="s">판매 ' + esc(t.orig_sold_date || '') + ' ' + won(t.sold_price) + ' → ' + esc(t.return_date) + '</div></span><span class="r">−' + Number(t.recovered || 0).toLocaleString('ko-KR') + '</span></div>'; });
+    html += sect('a-ret', '반품·교환', rets, t => { const x = items.find(i => String(i['관리번호']).toUpperCase() === String(t.manage_id).toUpperCase()) || {}; return '<div class="u2-row"><span><div class="t">' + esc((x['모델명'] || t.manage_id) + ' · ' + t.kind) + '</div><div class="s">판매 ' + esc(t.orig_sold_date || '') + ' ' + won(t.sold_price) + ' → ' + esc(t.return_date) + '</div></span><span class="r">' + ysSigned(-Number(t.recovered || 0)) + '</span></div>'; });
     const restoreRow = x => '<div class="u2-row"><span onclick="openDetail(\'' + encodeItem(x) + '\')"><div class="t">' + esc((x['브랜드'] || '') + ' ' + (x['모델명'] || '')) + '</div><div class="s">' + esc(x['입고일'] || '') + ' · ' + won(x['매입가']) + '</div></span><span class="r"><button class="u2-btn" data-restore="' + esc(x['관리번호']) + '">재고복구</button></span></div>';
     html += sect('a-cancel', '매입취소', cancel, restoreRow);
     html += sect('a-hidden', '숨김', hidden, restoreRow);
     const months = []; for (let i = 0; i < 12; i++) { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
-    html += '<div class="u2-title">월별 CSV</div><div class="u2-card"><div class="u2-row"><select class="u2-sel" id="u2-csv-m">' + months.map(m => '<option>' + m + '</option>').join('') + '</select><button class="u2-btn" id="u2-csv">내려받기</button></div></div>';
+    html += '<div class="u2-title">월별 내역 다운로드</div><div class="u2-card"><div class="u2-row"><select class="u2-sel" id="u2-csv-m">' + months.map(m => '<option>' + m + '</option>').join('') + '</select><button class="u2-btn" id="u2-csv">내려받기</button></div></div>';
     h.innerHTML = html;
     h.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { open[b.dataset.open] = !open[b.dataset.open]; renderAdmin(false); });
     h.querySelectorAll('[data-restore]').forEach(b => b.onclick = async (ev) => {
