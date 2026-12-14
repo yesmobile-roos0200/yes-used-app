@@ -10794,7 +10794,7 @@ function stockListRow(d){
   const spec = [d['용량'],d['색상'],d['등급'] && String(d['등급']).replace(/급$/, '') + '급']
     .filter(v => v && String(v).trim() && v !== '-').map(escapeHtml);
   if(!spec.length && d['입고일']) spec.push('입고 ' + escapeHtml(d['입고일']));
-  if(d['관리번호']) spec.push('<span class="sc-id" title="관리번호 끝 4자리">#' + escapeHtml(String(d['관리번호']).slice(-4)) + '</span>'); // 12/14 종훈 요청: 끝 4자리만 작은 회색(검색은 전체 번호 그대로)
+  if(d['관리번호']) spec.push('<span class="sc-id" title="관리번호 끝 4자리">#' + escapeHtml(String(d['관리번호']).slice(-4).replace(/^[^0-9A-Za-z가-힣]+/, '')) + '</span>'); // 12/14 종훈 요청: 끝 4자리만 작은 회색(검색은 전체 번호 그대로)
   const encoded = encodeItem(d);
   return `<div class="sc-row" role="button" tabindex="0" title="상세/관리 열기" onclick="openDetail('${encoded}')" onkeydown="openDetailByKey(event,'${encoded}')">
     <div class="sc-line"><strong>${escapeHtml(model)}</strong><b>${fmt(d['매입가'])}</b></div>
