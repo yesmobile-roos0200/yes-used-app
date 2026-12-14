@@ -1,6 +1,7 @@
 /* 12/14 종훈 요청: 재고 화면 맨 위에서 아래로 당기면 재고 새로고침 (재고 탭만).
    폰 브라우저 기본 당김 새로고침은 이미 꺼져 있음(body overflow hidden + overscroll none) → 겹치지 않음.
    새로고침은 헤더 ↻ 버튼과 같은 window.loadData()를 부름 → used2-adapter 연결·중복 방지 그대로.
+   12/14 추가: 위 YES STOCK 로고 누르면 재고 화면으로 가서 맨 위로 올리고 같은 loadData()로 새로고침.
    되돌리기 = 이 파일과 index.html 맨 아래 script 한 줄 삭제 */
 (function(){
   var TRIGGER = 120;   // 980px 고정 화면 기준(손가락 약 100px 당김)
@@ -86,6 +87,10 @@
     tracking = false;
     if(!armed){ hide(); return; }
     armed = false;
+    refreshNow();
+  }
+  function refreshNow(){
+    if(busy) return;
     if(typeof window.loadData !== 'function'){ hide(); return; }
     busy = true;
     ensureInd();
@@ -100,7 +105,31 @@
       .then(function(){ busy = false; hide(); });
   }
 
+  // 로고 누르면: 재고 탭으로 이동 → 맨 위로 → 새로고침
+  function onLogo(e){
+    if(e && e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    if(e && e.preventDefault) e.preventDefault();
+    if(blocked()) return;
+    if(!stockActive() && typeof window.switchTab === 'function'){
+      try { window.switchTab('stock'); } catch(err){ console.warn('[logo switchTab]', err); }
+    }
+    if(box) box.scrollTop = 0;
+    refreshNow();
+  }
+  function installLogo(){
+    var logo = document.querySelector('.app-header .brand-title');
+    if(!logo || logo.dataset.ypLogoRefresh === '1') return;
+    logo.dataset.ypLogoRefresh = '1';
+    logo.setAttribute('role', 'button');
+    logo.setAttribute('tabindex', '0');
+    logo.setAttribute('aria-label', 'YES STOCK 재고 화면으로 가서 새로고침');
+    logo.style.cursor = 'pointer';
+    logo.addEventListener('click', onLogo);
+    logo.addEventListener('keydown', onLogo);
+  }
+
   function install(){
+    installLogo();
     box = document.querySelector('.app-content');
     if(!box || box.dataset.ypPullRefresh === '1') return;
     box.dataset.ypPullRefresh = '1';
