@@ -9336,6 +9336,35 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
 #app .u2v .u2-kpi{background:#fff!important;border:2px solid #f3e8df!important;box-shadow:none!important}
 #app .u2v .u2-kpi.blue b{color:#101828!important}
 </style>
+<style id="input-detail">
+/* 12/14 종훈 요청: 입력창 디테일 — 재고 화면 색 기준(흰 바탕·연한 테두리·주황은 테두리만, 네이비는 포인트). 보이는 모양만, 저장·계산 로직 무관 */
+/* 입력칸·선택칸: 높이·모서리·테두리·바탕 통일 (입고·판매·수정·현금성수익 창) */
+#modal-add .form-input,#modal-add .form-select,#modal-detail .form-input,#modal-detail .form-select,#modal-cash .form-input,#modal-cash .form-select,.modal-overlay .yp-select-proxy{height:92px!important;min-height:92px!important;border:2px solid #e4e5e8!important;border-radius:24px!important;background:#fff!important;color:#101828!important;box-shadow:none!important;font-size:30px!important;font-weight:800!important}
+#modal-add .form-input,#modal-detail .form-input,#modal-cash .form-input{padding:0 24px!important}
+#modal-add .form-input::placeholder,#modal-detail .form-input::placeholder,#modal-cash .form-input::placeholder{color:#a3a9b3!important;font-size:28px!important;font-weight:600!important}
+.modal-overlay .yp-select-proxy.placeholder .yp-select-proxy-text{color:#a3a9b3!important;font-weight:600!important}
+.modal-overlay .yp-select-proxy-arrow{color:#9aa1ab!important}
+/* 누르거나 입력 중일 때: 주황 테두리 */
+.modal-overlay .form-input:focus,.modal-overlay .form-select:focus{border-color:#ec995e!important;box-shadow:0 0 0 4px rgba(255,118,29,.12)!important;background:#fff!important;outline:none!important}
+.modal-overlay .yp-select-proxy:active,.modal-overlay .yp-select-proxy:focus-visible{border-color:#ec995e!important;background:#fff!important;outline:none!important}
+/* 검색창 입력 중 테두리 */
+#app #screen-stock .sc-find:focus-within{border-color:#ec995e!important}
+/* 입고 창 버튼(브랜드·금액·매입처): 파랑 → 흰 바탕, 고른 것만 주황 테두리 */
+#modal-add .u2-brand button,#modal-add .u2-sup button,#modal-add .u2-prices button,#modal-add .u2-add button{background:#fff!important;border:2px solid #e4e5e8!important;color:#101828!important;box-shadow:none!important}
+#modal-add .u2-add button.clear{color:#98a2b3!important}
+#modal-add .u2-brand button.active,#modal-add .u2-sup button.active,#modal-add .u2-prices button.active{background:#fff!important;border-color:#ff914a!important;color:#101828!important;box-shadow:inset 0 0 0 2px #ff914a!important}
+/* 저장 버튼(입고 등록·수정 저장·현금성수익 저장): 보라 → 네이비 */
+#modal-add .btn-primary,#modal-detail .btn-primary,#modal-cash .btn-primary{background:#01113c!important;background-image:none!important;color:#fff!important;border-color:#01113c!important;box-shadow:0 8px 18px rgba(1,17,60,.16)!important}
+/* 판매 입력 제목(파랑 → 기본색) */
+#modal-detail .form-divider{color:#101828!important}
+/* 모델명 자동분류 안내: 파랑 → 무채색, 적용 버튼 크게 */
+#modal-add .auto-hint,#modal-detail .auto-hint{background:#fafafa!important;border:2px solid #eceef1!important}
+#modal-add .auto-hint strong,#modal-detail .auto-hint strong{color:#101828!important}
+#modal-add .auto-hint .hint-btn,#modal-detail .auto-hint .hint-btn{background:#fff!important;border:2px solid #ff914a!important;color:#101828!important;font-size:24px!important;padding:10px 22px!important;border-radius:999px!important}
+/* 선택 목록 창: 고른 항목 파랑 → 주황 테두리 */
+.yp-choice-option{background:#fff!important;border-color:#e4e5e8!important}
+.yp-choice-option.active{background:#fff!important;border-color:#ff914a!important;color:#101828!important;box-shadow:inset 0 0 0 2px #ff914a!important}
+</style>
 </head>
 <body>
 <div id="app">
@@ -9379,7 +9408,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
         <div class="sc-kpi" id="stock-mini-summary"></div>
         <label class="sc-find">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#64758e" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-          <input type="search" placeholder="모델명 · 브랜드 · 색상 · 관리번호 검색" aria-label="재고 검색" id="search-stock" oninput="debouncedRender('stock', renderStock)">
+          <input type="search" autocomplete="off" spellcheck="false" placeholder="모델명 · 브랜드 · 색상 · 관리번호 검색" aria-label="재고 검색" id="search-stock" oninput="debouncedRender('stock', renderStock)">
         </label>
         <div class="sc-filters" id="stock-filter-bar">
           <button class="filter-chip active" onclick="setStockFilter('all')" data-filter="all">전체</button>
@@ -9422,7 +9451,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
       </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
-        <input class="search-box" type="text" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
+        <input class="search-box" type="text" autocomplete="off" spellcheck="false" placeholder="판매 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
       </div>
       <div class="section-header">
         <span class="section-title" id="sold-section-title">이번달 판매완료</span>
@@ -9552,22 +9581,22 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
           <select class="form-select" id="f-등급"><option value="">선택</option><option>S</option><option>A</option><option>B</option><option>C</option><option>파손</option></select>
         </div>
       </div>
-      <div class="form-group"><label class="form-label">모델명 *</label><input class="form-input" id="f-모델명" type="text" placeholder="예: 아이폰13프로128, S22플러스"><div class="auto-hint" id="f-auto-hint"></div></div>
+      <div class="form-group"><label class="form-label">모델명 *</label><input class="form-input" id="f-모델명" type="text" autocomplete="off" spellcheck="false" placeholder="예: 아이폰13프로128, S22플러스"><div class="auto-hint" id="f-auto-hint"></div></div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">용량</label>
           <select class="form-select" id="f-용량"><option value="">선택</option><option>64GB</option><option>128GB</option><option>256GB</option><option>512GB</option><option>1TB</option></select>
         </div>
-        <div class="form-group"><label class="form-label">색상</label><input class="form-input" id="f-색상" type="text" placeholder="블랙, 화이트"></div>
+        <div class="form-group"><label class="form-label">색상</label><input class="form-input" id="f-색상" type="text" autocomplete="off" spellcheck="false" placeholder="블랙, 화이트"></div>
       </div>
-      <div class="form-group"><label class="form-label">IMEI / 일련번호</label><input class="form-input" id="f-IMEI" type="text" placeholder="선택 입력"></div>
+      <div class="form-group"><label class="form-label">IMEI / 일련번호</label><input class="form-input" id="f-IMEI" type="text" autocomplete="off" spellcheck="false" placeholder="선택 입력"></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">매입처</label><input class="form-input" id="f-매입처" type="text" placeholder="고객매입, 도매"></div>
+        <div class="form-group"><label class="form-label">매입처</label><input class="form-input" id="f-매입처" type="text" autocomplete="off" spellcheck="false" placeholder="고객매입, 도매"></div>
         <div class="form-group"><label class="form-label">상태</label>
           <select class="form-select" id="f-판매상태"><option value="재고중">재고중</option><option>보류</option></select>
         </div>
       </div>
       <div class="form-group inline-field"><label class="form-label">매입가 *</label><input class="form-input" id="f-매입가" type="text" placeholder="0" inputmode="numeric" autocomplete="off" oninput="formatMoneyInputV371(this)"></div>
-      <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="f-메모" type="text" placeholder="흠집, 구성품, 배터리 등"></div>
+      <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="f-메모" type="text" autocomplete="off" spellcheck="false" placeholder="흠집, 구성품, 배터리 등"></div>
       <button class="btn-primary" onclick="submitAdd(this)">입고 등록</button>
     </div>
   </div>
@@ -9598,7 +9627,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
           <select class="form-select" id="c-결제방식"><option>현금</option><option>계좌</option><option>카드</option><option>혼합</option><option>기타</option></select>
         </div>
       </div>
-      <div class="form-group"><label class="form-label">내용</label><input class="form-input" id="c-내용" type="text" placeholder="예: 선불충전, 택배비지원"></div>
+      <div class="form-group"><label class="form-label">내용</label><input class="form-input" id="c-내용" type="text" autocomplete="off" spellcheck="false" placeholder="예: 선불충전, 택배비지원"></div>
       <div class="form-group inline-field"><label class="form-label">금액 *</label><input class="form-input" id="c-금액" type="text" placeholder="0" inputmode="numeric" autocomplete="off" oninput="formatMoneyInputV371(this);renderCashQuickV44()"></div>
       <div class="cash-quick-v44" id="cash-quick-v44">
         <div class="cash-quick-rec-v44" id="cash-quick-rec-v44"></div>
@@ -9610,7 +9639,7 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
           <button type="button" class="cash-quick-btn-v44 clear" onclick="clearCashAmountV44()" aria-label="금액 지우기">지우기</button>
         </div>
       </div>
-      <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="c-메모" type="text" placeholder="선택 입력"></div>
+      <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="c-메모" type="text" autocomplete="off" spellcheck="false" placeholder="선택 입력"></div>
       <div class="cash-modal-actions" id="cash-modal-actions">
         <button class="btn-primary" id="cash-submit-btn" onclick="submitCashIncome(this)">현금성수익 등록</button>
         <button class="btn-danger" id="cash-cancel-btn" style="display:none" onclick="cancelCashIncome(this)">취소처리</button>
@@ -11480,10 +11509,10 @@ function openEditForm(encoded){
         <div class="form-group"><label class="form-label">브랜드</label>${selectHtml('e-브랜드',['','삼성','애플','LG','기타'],d['브랜드'])}</div>
         <div class="form-group"><label class="form-label">등급</label>${selectHtml('e-등급',['','S','A','B','C','파손'],d['등급'])}</div>
       </div>
-      <div class="form-group"><label class="form-label">모델명 *</label><input class="form-input" id="e-모델명" type="text" value="${escapeAttr(d['모델명'])}"><div class="auto-hint" id="e-auto-hint"></div></div>
+      <div class="form-group"><label class="form-label">모델명 *</label><input class="form-input" id="e-모델명" type="text" autocomplete="off" spellcheck="false" value="${escapeAttr(d['모델명'])}"><div class="auto-hint" id="e-auto-hint"></div></div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">용량</label>${selectHtml('e-용량',['','64GB','128GB','256GB','512GB','1TB'],d['용량'])}</div>
-        <div class="form-group"><label class="form-label">색상</label><input class="form-input" id="e-색상" type="text" value="${escapeAttr(d['색상'])}"></div>
+        <div class="form-group"><label class="form-label">색상</label><input class="form-input" id="e-색상" type="text" autocomplete="off" spellcheck="false" value="${escapeAttr(d['색상'])}"></div>
       </div>
     </div>
 
@@ -11491,7 +11520,7 @@ function openEditForm(encoded){
       <div class="edit-section-title">거래 정보</div>
       <div class="form-group inline-field"><label class="form-label">입고일 *</label><input class="form-input" id="e-입고일" type="date" value="${escapeAttr(dateInputValue(d['입고일']))}"></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">매입처</label><input class="form-input" id="e-매입처" type="text" value="${escapeAttr(d['매입처'])}"></div>
+        <div class="form-group"><label class="form-label">매입처</label><input class="form-input" id="e-매입처" type="text" autocomplete="off" spellcheck="false" value="${escapeAttr(d['매입처'])}"></div>
         <div class="form-group"><label class="form-label">상태</label>${selectHtml('e-판매상태',['재고중','판매완료','보류','반품'],d['판매상태'] || '재고중')}</div>
       </div>
       <div class="form-group"><label class="form-label">매입가 *</label><input class="form-input" id="e-매입가" type="text" inputmode="numeric" autocomplete="off" oninput="formatMoneyInputV371(this)" value="${escapeAttr(formatMoneyStrV371(d['매입가']))}"></div>
@@ -11499,8 +11528,8 @@ function openEditForm(encoded){
 
     <div class="edit-section">
       <div class="edit-section-title">기타 정보</div>
-      <div class="form-group"><label class="form-label">IMEI / 일련번호</label><input class="form-input" id="e-IMEI" type="text" value="${escapeAttr(d['IMEI'])}"></div>
-      <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="e-메모" type="text" value="${escapeAttr(d['메모'])}"></div>
+      <div class="form-group"><label class="form-label">IMEI / 일련번호</label><input class="form-input" id="e-IMEI" type="text" autocomplete="off" spellcheck="false" value="${escapeAttr(d['IMEI'])}"></div>
+      <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="e-메모" type="text" autocomplete="off" spellcheck="false" value="${escapeAttr(d['메모'])}"></div>
     </div>
 
     ${soldFields}
