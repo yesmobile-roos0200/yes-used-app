@@ -9733,7 +9733,7 @@ let profitLoading = null;
 let soldMonth = null;
 const ysEl=id=>document.getElementById(id);
 const ysSigned=n=>(n>0?'+':'')+fmt(n);
-const ysTone=n=>n>0?'#15803d':n<0?'#b42318':'#667085';
+const ysTone=n=>n>0?'#15803d':n<0?'#E5484D':'#667085';
 function ysPreview(){
  const cost=num(currentItem['매입가']),v=Number(moneyValueV371('s-판매가')),m=v-cost;
  ysEl('ys-margin').innerHTML='매입가 '+fmt(cost)+' · 예상 마진 <b style="color:'+ysTone(m)+'">'+(v?ysSigned(m):'—')+'</b>';
@@ -9772,7 +9772,7 @@ async function ysMute(btn){
  finally{btn.disabled=false}
 }
 async function ysCopy(){
- try{await navigator.clipboard.writeText(currentItem['관리번호']);showToast('관리번호 복사됨')}
+ try{await navigator.clipboard.writeText(currentItem['관리번호'])}
  catch{prompt('관리번호 복사',currentItem['관리번호'])}
 }
 const ysBands=[[0,10],[10,20],[20,30],[30,50],[50,Infinity]];
@@ -13744,7 +13744,7 @@ html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
 html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
 <script src="used2-addform.js?v=20261214-6"></script>
-<script src="used2-exchange.js?v=20261214-6"></script>
+<script src="used2-exchange.js?v=20261214-7"></script>
 <script src="used2-stats.js?v=20261214-6"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>
@@ -13764,7 +13764,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 #detail-body .top-actions .btn-ghost{background:#f2f4f7!important;color:#344054!important}
 #profit-year-table .profit-row{height:auto!important;line-height:1.45!important;padding-block:18px!important}
 #screen-sold .margin.pos,#screen-profit .pos,#detail-body .pos{color:#15803d!important}
-#screen-sold .margin.neg,#screen-profit .neg,#detail-body .neg{color:#b42318!important}
+#screen-sold .margin.neg,#screen-profit .neg,#detail-body .neg{color:#E5484D!important}
 #screen-sold .margin.zero,#screen-profit .zero{color:#667085!important}
 #screen-stock input[type=search]::-webkit-search-cancel-button,#screen-sold input[type=search]::-webkit-search-cancel-button{-webkit-appearance:searchfield-cancel-button;cursor:pointer}
 #app #screen-profit .hero-card .stat-card:nth-child(3) .stat-val[style*="667085"],#app .u2v .u2-kpi.zero b{color:#667085!important}

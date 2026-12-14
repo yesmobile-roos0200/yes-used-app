@@ -86,7 +86,7 @@
   }
   // 12/3 종훈: 판매 탭에서 반품·교환된 원래 판매 줄은 한눈에(흐리게 + 작은 표시 + 마진 옆 환수)
   const st2 = document.createElement('style');
-  st2.textContent = '.sale-row.is-returned{opacity:.55;background:#f8fafc}.ret-badge{display:inline-block;margin-left:10px;padding:2px 12px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:22px;font-weight:900;vertical-align:middle}.ret-minus{margin-left:10px;color:#b91c1c;font-weight:900}';
+  st2.textContent = '.sale-row.is-returned{opacity:.55;background:#f8fafc}.ret-badge{display:inline-block;margin-left:10px;padding:2px 12px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:22px;font-weight:900;vertical-align:middle}.ret-minus{margin-left:10px;color:#b91c1c;font-weight:900}.ret-minus.ret-zero{color:#8B95A5;font-weight:700}';
   document.head.appendChild(st2);
   if (typeof window.saleListRow === 'function') {
     const saleListRowV2 = window.saleListRow;
@@ -97,7 +97,7 @@
       const rec = Number(d['판매가'] || 0) - Number(d['매입가'] || 0);
       html = html.replace('class="sale-row"', 'class="sale-row is-returned"');
       html = html.replace(/(<div class="sale-row-model">[\s\S]*?)(<\/div>)/, '$1<span class="ret-badge">' + label + '</span>$2');
-      html = html.replace(/(<div class="sale-row-margin[^"]*">[\s\S]*?)(<\/div>)/, '$1<span class="ret-minus">환수 반영 ' + ysSigned(-rec) + '</span>$2');
+      html = html.replace(/(<div class="sale-row-margin[^"]*">[\s\S]*?)(<\/div>)/, '$1<span class="ret-minus' + (rec === 0 ? ' ret-zero' : '') + '">환수 반영 ' + ysSigned(-rec) + '</span>$2');
       return html;
     };
   }
