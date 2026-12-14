@@ -9314,6 +9314,28 @@ body .fab .plus{color:#ffac6f!important}
 #screen-stock #sc-label::before{content:"";display:inline-block;width:6px;height:27px;border-radius:4px;background:#ff761d;margin-right:14px;vertical-align:-2px}
 body #tab-stock.active::after{background:#fff!important;border-color:#f0ebe7!important}
 </style>
+<style id="other-brand-accent">
+/* 12/14 재고 화면 색 기준(1cd3bd2)을 판매·손익·통계·관리에 맞춤(종훈 요청). 바탕 흰색·옅은 테두리, 숫자는 기본색(이익 초록·손실 빨강만 유지), 주황은 선택 테두리·제목 옆 막대만. 되돌리기 = 이 style 블록 통째로 삭제 */
+/* 하단 탭: 선택 탭 바탕을 재고 탭과 같게 */
+body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!important}
+/* 판매·손익 요약칸 */
+#app #screen-sold .sales-stat,#app #screen-profit .hero-card .stat-card{background:#fff!important;border:2px solid #f3e8df!important;box-shadow:none!important}
+#app #screen-profit .hero-card{background:#fff!important;border-color:#eeeae6!important;box-shadow:none!important}
+#app #screen-sold .sales-stat:first-child .sales-stat-value,#app #screen-profit .hero-card .stat-card:nth-child(1) .stat-val{color:var(--text)!important}
+/* 판매 검색창 */
+#app #screen-sold .search-box{border-color:#e4e5e8!important;box-shadow:none!important}
+#app #screen-sold .search-box:focus{border-color:#ec995e!important;box-shadow:none!important}
+/* 선택 버튼(손익 월별·연도별·상세, 통계 세부 탭) */
+#app #screen-profit .seg-btn.active,#app #screen-stats .past-tab.active{background:#fff!important;color:inherit!important;border-color:transparent!important;box-shadow:inset 0 0 0 3px #ff914a!important}
+/* 제목 옆 주황 막대 */
+#app #screen-sold .section-title::before,#app #screen-profit .section-title::before{content:"";display:inline-block;width:6px;height:27px;border-radius:4px;background:#ff761d;margin-right:14px;vertical-align:-2px}
+#app .u2v .u2-title{justify-content:flex-start!important}
+#app .u2v .u2-title::before{content:"";flex:0 0 auto;width:6px;height:27px;border-radius:4px;background:#ff761d;margin-right:2px}
+#app .u2v .u2-title small{margin-left:auto}
+/* 통계 요약칸 */
+#app .u2v .u2-kpi{background:#fff!important;border:2px solid #f3e8df!important;box-shadow:none!important}
+#app .u2v .u2-kpi.blue b{color:#101828!important}
+</style>
 </head>
 <body>
 <div id="app">
