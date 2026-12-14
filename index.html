@@ -10139,7 +10139,7 @@ async function refreshInitialAfterMutation(message, sourcePayload){
   setLocalCache('initial', { data: allData, summary: initialSummary });
   dataSyncingFromCache = false;
   render();
-  if(message) showToast(message);
+  // 12/14 종훈 요청: 저장 완료 토스트 제거(오류·경고는 유지) — message 인자는 호환용으로만 남김
 
   // v27.3: 저장/판매/취소 후 캐시가 무효화되므로 현재월 판매·손익을 다시 백그라운드 프리패치한다.
   prefetchScheduled = false;
@@ -11579,7 +11579,7 @@ async function submitAdd(btn){
       if(!acceptMutationInitialV36(json)) await refreshInitialAfterMutation('', json);
       render();
       closeModal('modal-add');
-      showToast('입고 등록 완료');
+      // 12/14 종훈 요청: 저장 완료 토스트 제거(오류·경고는 유지)
       // v27.3: 입고등록 후에도 판매/손익 현재월 데이터를 다시 조용히 준비한다.
       prefetchScheduled = false;
       schedulePrefetch();
@@ -11635,7 +11635,7 @@ async function submitEdit(btn){
       if(!acceptedInitial && json.initialError) await refreshInitialAfterMutation('',json);
       setLocalCache('initial',{data:allData,summary:initialSummary});
       render();
-      showToast('수정 완료');
+      // 12/14 종훈 요청: 저장 완료 토스트 제거(오류·경고는 유지)
       openDetail(encodeItem(currentItem));
       // v27.3: 수정 저장 후에도 판매/손익 현재월 프리패치를 다시 예약한다.
       prefetchScheduled = false;
@@ -12959,7 +12959,7 @@ async function submitCashIncome(btn){
     if(!json || json.status !== 'success') throw new Error((json && json.message) || '현금성수익 저장 실패');
     maybeShowLogWarning(json);
     await refreshCashIncomeAfterWrite(json);
-    showToast(isEdit ? '현금성수익 수정 완료' : '현금성수익 등록 완료');
+    // 12/14 종훈 요청: 저장 완료 토스트 제거(오류·경고는 유지)
   }catch(e){
     handleError(isEdit ? '현금성수익 수정 실패' : '현금성수익 저장 실패', e);
   }finally{
@@ -12978,7 +12978,7 @@ async function cancelCashIncome(btn){
     if(!json || json.status !== 'success') throw new Error((json && json.message) || '현금성수익 취소 실패');
     maybeShowLogWarning(json);
     await refreshCashIncomeAfterWrite(json);
-    showToast('현금성수익 취소 완료');
+    // 12/14 종훈 요청: 저장 완료 토스트 제거(오류·경고는 유지)
   }catch(e){
     handleError('현금성수익 취소 실패', e);
   }finally{
