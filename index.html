@@ -9915,7 +9915,7 @@ function beginAction(key, msg, btn){
   actionBusy[key] = true;
   if(btn) lockButton(btn, msg || ACTION_LOCK_LABELS[key] || '처리 중');
   if(WRITE_ACTION_KEYS.has(key)) showOperationLock(msg || ACTION_LOCK_LABELS[key] || '처리 중');
-  if(msg) showToast(msg);
+  // 12/14 종훈 요청: 진행 안내 토스트 제거(버튼·잠금 화면에 이미 표시됨)
   return true;
 }
 function endAction(key, btn){
@@ -10064,7 +10064,6 @@ async function loadData(){
       dataSyncingFromCache = true;
       applyLatestMonthFromSummary();
       render();
-      showToast(`저장된 재고 ${initialSummary.stockCount || allData.length}대 먼저 표시 · 최신 데이터 확인 중`);
     } else {
       dataSyncingFromCache = true;
       updateSyncNotice();
@@ -10074,7 +10073,6 @@ async function loadData(){
     resetRemoteCaches(false, true);
     if(!stockBridgeReady()){
       dataSyncingFromCache = true;
-      showToast('재고 연결 복구 중');
       await ensureStockBridge();
     }
     const json = await gsRun('appGetInitialData');
@@ -10086,7 +10084,6 @@ async function loadData(){
       setLocalCache('initial', { data: allData, summary: initialSummary });
       dataSyncingFromCache = false;
       render();
-      showToast(`최신 재고 ${initialSummary.stockCount || allData.length}대 반영 완료`);
       // V37: 시작 시 자동 건강검사 제거. 관리 > 운영 도구의 '데이터 상태 점검' 버튼으로 수동 실행한다.
       schedulePrefetch();
     } else {
@@ -10345,7 +10342,6 @@ function moneyValueV371(id){
 async function runHealthCheckManualV37(btn){
   if(btn && btn.disabled) return;
   if(btn) btn.disabled = true;
-  showToast('데이터 상태 점검 중');
   try{ await runHealthCheck(false); }
   finally{ if(btn) btn.disabled = false; }
 }
@@ -11214,7 +11210,6 @@ async function loadSoldData(){
   }
 
   document.getElementById('list-sold').innerHTML = '<div class="loading-screen"><div class="spinner"></div><span>판매내역 불러오는 중</span></div>';
-  showToast(soldMode === 'all' ? '전체 판매내역 불러오는 중' : `${soldMonth.getMonth()+1}월 판매내역 불러오는 중`);
 
   try{
     const payload = await fetchSoldDataByKey(key, { month: monthParam(soldMonth), mode: soldMode, sort: currentSort });
@@ -11222,7 +11217,6 @@ async function loadSoldData(){
     renderSold();
     loadCashIncomeData(true);
     prefetchSoldAdjacent();
-    showToast(`${soldData.length}건 불러옴`);
   } catch(e){
     // fetchSoldDataByKey에서 토스트 처리
   }
@@ -11870,13 +11864,11 @@ async function loadProfitData(){
     return;
   }
 
-  showToast(`${profitMonth.getMonth()+1}월 손익 계산 중`);
   try{
     const payload = await fetchProfitDataByKey(key);
     applyProfitCache(key, payload);
     renderProfit();
     prefetchProfitAdjacent();
-    showToast('손익 데이터 불러옴');
   } catch(e){
     // fetchProfitDataByKey에서 토스트 처리
   }
