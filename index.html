@@ -13784,7 +13784,7 @@ html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
 /* used2-hide-missing: 상세 창에서 비어 있는 줄(미입력)은 안 보이게 — 용량·색상·IMEI·메모 등 (종훈 요청 12/1). 정보 수정 창은 그대로 전부 보임 */
 html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
-<script src="used2-addform.js?v=20261214-6"></script>
+<script src="used2-addform.js?v=20261217-1"></script>
 <script src="used2-exchange.js?v=20261214-7"></script>
 <script src="used2-stats.js?v=20261214-6"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
@@ -13792,15 +13792,14 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 .ys-off,[hidden]#ys-price,[hidden]#ys-pending{display:none!important}
 #stock-mini-summary.sc-kpi{grid-template-columns:1fr 1.4fr 1fr}
 .sc-kpi button{display:grid;gap:6px;justify-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit}
-.ys-panel,.ys-extra,.ys-note,.ys-day,#ys-period,#ys-recent{font-size:32px;color:#344054;line-height:1.5;margin:16px 0;overflow-wrap:anywhere}
+.ys-panel,.ys-extra,.ys-note,.ys-day,#ys-period{font-size:32px;color:#344054;line-height:1.5;margin:16px 0;overflow-wrap:anywhere}
 .ys-day,.ys-panel,.ys-extra summary{padding:20px;background:#f4f6f8;border-radius:22px}
 .ys-day{font-size:29px;margin:0;border-radius:0}.ys-day span{float:right}
 .ys-extra summary{cursor:pointer;margin-bottom:18px}
-.ys-panel :is(button,select,input),#ys-period button,#ys-recent button,.ys-copy{color:inherit;font:inherit;padding:15px;border:1px solid #dce1e7;border-radius:19px;background:white;cursor:pointer}
+.ys-panel :is(button,select,input),#ys-period button,.ys-copy{color:inherit;font:inherit;padding:15px;border:1px solid #dce1e7;border-radius:19px;background:white;cursor:pointer}
 .ys-copy{font-size:30px;color:#344054}#ys-custom input{width:145px}#ys-custom{margin-top:16px}
 #ys-period{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 #ys-period .chosen{background:white;color:inherit;box-shadow:inset 0 0 0 3px #ff914a}
-#ys-recent{display:flex;gap:12px;overflow:auto;white-space:nowrap;font-size:29px}
 #detail-body .detail-actions.top-actions:not(.single){grid-template-columns:1fr 1.65fr!important}
 #detail-body .top-actions .btn-ghost{background:#f2f4f7!important;color:#344054!important}
 #profit-year-table .profit-row{height:auto!important;line-height:1.45!important;padding-block:18px!important}

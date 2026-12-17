@@ -62,16 +62,8 @@
   }
   function onOpen() {
     build();
-    const recent=el('ys-recent')||document.createElement('div');recent.id='ys-recent';recent.replaceChildren();
-    grp('f-모델명').after(recent);
-    const names=new Set();
-    for(const d of [...(window.__USED2?.data()?.items||[])].sort((x,y)=>String(y['입고일']).localeCompare(String(x['입고일']))||y._rowNum-x._rowNum)){
-      const m=String(d['모델명']||'').trim();
-      if(!m||names.has(m)||['숨김','매입취소','폐기'].includes(d['판매상태']))continue;
-      names.add(m);const b=document.createElement('button');b.type='button';b.textContent=m;
-      b.onclick=()=>{el('f-모델명').value=m;setBrand(d['브랜드']||'기타');applyModelSuggestion('f',false);mark()};
-      recent.append(b);if(names.size>=5)break;
-    }
+    // 최근 입고 모델 버튼은 12/17 종훈 요청으로 뺌 (남아 있는 줄이 있으면 지움)
+    el('ys-recent')?.remove();
     const sup = el('f-매입처'); if (sup) sup.value = '매장';
     const more = el('u2-more'), tg = el('u2-more-toggle'); if (more) { more.classList.remove('open'); tg.textContent = '더 입력 ▾'; }
     mark();
