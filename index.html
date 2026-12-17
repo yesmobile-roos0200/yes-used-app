@@ -9804,7 +9804,8 @@ function ysQuick(p,go=false){
 function ysControls(){
  const searching=!!ysEl('search-sold').value.trim(),monthly=!searching&&soldMode==='month';
  document.querySelectorAll('#ys-period button').forEach(b=>b.classList.toggle('chosen',!searching&&b.dataset.p===ysPeriod&&(ysPeriod!=='month'||+soldMonth===+ysMonth())));
- for(const n of [ysEl('cash-section-title')?.parentElement,ysEl('list-cash-income')])if(n)n.classList.toggle('ys-off',!monthly);
+ const periodCash=!searching&&soldMode!=='month'&&['today','week'].includes(ysPeriod); // 12-17: 오늘·이번 주도 현금성수익 보임
+ for(const n of [ysEl('cash-section-title')?.parentElement,ysEl('list-cash-income')])if(n)n.classList.toggle('ys-off',!monthly&&!periodCash);
  const label=ysEl('sold-month-label');if(!monthly)label.textContent=searching?'전체 기간 검색':({today:'오늘',week:'이번 주 · 월요일부터',all:'전체 기간'})[ysPeriod]||'전체 기간';
  label.parentElement.querySelectorAll('button').forEach(b=>b.style.visibility=monthly?'visible':'hidden');
 }
@@ -11073,7 +11074,46 @@ function cashIncomeRow(d){
   </div>`;
 }
 
+// 12-17 종훈: 판매 탭 '오늘·이번 주'에서도 현금성수익(충전기·필름 등)을 보여 주고 합계마진에 넣음
+function ysCashPeriod(){
+  const q=(document.getElementById('search-sold')?.value||'').trim();
+  if(q||soldMode==='month'||!['today','week'].includes(ysPeriod))return null;
+  const end=today(),dt=new Date(end+'T00:00:00Z');
+  if(ysPeriod==='week')dt.setUTCDate(dt.getUTCDate()-(dt.getUTCDay()+6)%7);
+  const start=dt.toISOString().slice(0,10);
+  return {start,end,keys:[...new Set([start.slice(0,7)+'-01',end.slice(0,7)+'-01'])],label:ysPeriod==='week'?'이번 주':'오늘'};
+}
+const ysCashFailAt={};
+function ysPeriodCashRows(p){
+  if(!p)return null;
+  const missing=p.keys.filter(k=>!cashIncomeCache[k]);
+  missing.forEach(k=>{
+    if(cashIncomeRequestMap[k]||Date.now()-(ysCashFailAt[k]||0)<30000)return;
+    fetchCashIncomeByKey(k,true).catch(()=>{ysCashFailAt[k]=Date.now();}).finally(()=>{if(document.body.classList.contains('sold-active'))renderSold();});
+  });
+  if(missing.length)return null;
+  return p.keys.flatMap(k=>cashIncomeCache[k].data||[])
+    .filter(d=>{const day=String(d['날짜']||'').slice(0,10);return day>=p.start&&day<=p.end;})
+    .sort((a,b)=>String(b['날짜']||'').localeCompare(String(a['날짜']||'')));
+}
+
 function renderCashIncome(){
+  const ysP=ysCashPeriod();
+  if(ysP){
+    const t=document.getElementById('cash-section-title'),c=document.getElementById('count-cash-income'),l=document.getElementById('list-cash-income');
+    if(t)t.textContent=`${ysP.label} 현금성수익`;
+    if(!l)return;
+    const rows=ysPeriodCashRows(ysP);
+    if(!rows){
+      if(c)c.textContent='';
+      l.innerHTML=ysP.keys.some(k=>!cashIncomeCache[k]&&ysCashFailAt[k])?emptyState('⚠️','현금성수익을 불러오지 못했습니다'):emptyState('⏳','현금성수익을 불러오는 중');
+      return;
+    }
+    const sum=rows.reduce((s,d)=>s+num(d['금액']),0);
+    if(c)c.textContent=rows.length?`${rows.length}건 · ${fmtShort(sum)}`:'0건';
+    l.innerHTML=rows.length?`<div class="cash-income-list">${rows.map(cashIncomeRow).join('')}</div>`:emptyState('0',`${ysP.label} 현금성수익 내역이 없습니다`);
+    return;
+  }
   ensureSoldMonth();
   const key = monthParam(soldMonth);
   const title = document.getElementById('cash-section-title');
@@ -11270,11 +11310,12 @@ function renderSold(){
 
   const totalSales = data.reduce((s,d) => s + num(d['판매가']), 0);
   const totalMargin = data.reduce((s,d) => s + (num(d['판매가']) - num(d['매입가'])), 0);
-  const cashTotal = (!isSearchMode && soldMode === 'month') ? currentCashIncomeTotalForSoldMonth() : 0;
+  const ysCashP = isSearchMode ? null : ysCashPeriod(), ysCashRows = ysPeriodCashRows(ysCashP);
+  const cashTotal = (!isSearchMode && soldMode === 'month') ? currentCashIncomeTotalForSoldMonth() : (ysCashRows ? ysCashRows.reduce((s,d)=>s+num(d['금액']),0) : 0);
   // 새 앱: 반품은 반품한 달 합계마진에서만 환수(월 보기일 때)
   const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered : 0;
   const combinedMargin = totalMargin + cashTotal - returnRecoveredV2;
-  document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):'기기마진');
+  document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):(ysCashP?(ysCashRows?'합계마진':'현금 제외'):'기기마진'));
   document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysDaily(data)}</div>` : emptyState('0', empty);
   renderCashIncome();
 }
