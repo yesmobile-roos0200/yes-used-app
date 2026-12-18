@@ -3,8 +3,9 @@
 <html lang="ko">
 <head>
 <!-- 중고관리앱 새 앱(12/2 실사용 전환) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
-<script src="server_v43.js?v=20261214-3"></script>
-<script src="used2-adapter.js?v=20261214-6"></script>
+<!-- 12/18 속도: 두 파일은 화면 그리기를 막지 않게 defer(순서 그대로, 데이터 불러오기는 load 뒤라 영향 없음) -->
+<script defer src="server_v43.js?v=20261218-1"></script>
+<script defer src="used2-adapter.js?v=20261218-1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
   <script>
@@ -25,6 +26,8 @@
   <link rel="icon" type="image/svg+xml" sizes="any" href="assets/yes-stock-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/yes-stock-180.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{

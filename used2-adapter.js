@@ -67,12 +67,43 @@
 
   // ── 데이터 ──
   let DATA = { items: [], cash: [], returns: [] };
-  let loadedAt = 0, syncAt=0;
-  async function load(force) {
-    if (!force && Date.now() - loadedAt < 1500) return DATA;
+  let loadedAt = 0, syncAt=0, fullAt = 0, loadSeq = 0, appliedSeq = 0;
+  // 속도(12/18 종훈): 전체 표(약 770KB)는 처음·10분마다·캐시 초기화 때만 받고, 그 사이엔 바뀐 줄만(used_t2_changes) 받아 합침.
+  // 화면 이동은 20초 안이면 들고 있는 데이터를 그대로 씀. 바뀐 줄 읽기가 실패하거나 개수가 안 맞으면 전체로 다시 받음.
+  const FRESH_MS = 20000, FULL_MS = 10 * 60 * 1000, OVERLAP_MS = 120000;
+  function mergeBy(list, add, key) {
+    if (!add || !add.length) return list;
+    const out = list.slice(); const idx = new Map(); out.forEach((r, i) => idx.set(key(r), i));
+    add.forEach(r => { const k = key(r); if (idx.has(k)) out[idx.get(k)] = r; else { idx.set(k, out.length); out.push(r); } });
+    return out;
+  }
+  const byRow = (a, b) => Number(a._rowNum) - Number(b._rowNum);
+  async function fetchFull() {
     const j = await rpc('used_t2_all', {});
-    DATA = { items: j.items || [], cash: j.cash || [], returns: j.returns || [] };
-    loadedAt = Date.now();syncAt=Date.parse(j.at)||loadedAt;
+    return { data: { items: j.items || [], cash: j.cash || [], returns: j.returns || [] }, at: j.at, full: true };
+  }
+  async function fetchDelta() {
+    const j = await rpc('used_t2_changes', { p_since: new Date(syncAt - OVERLAP_MS).toISOString() });
+    const items = mergeBy(DATA.items, j.items, r => String(r['관리번호']).toUpperCase());
+    const cash = mergeBy(DATA.cash, j.cash, r => String(r['ID']));
+    const returns = mergeBy(DATA.returns, j.returns, r => String(r.id));
+    const c = j.counts || {};
+    if (items.length !== Number(c.items) || cash.length !== Number(c.cash) || returns.length !== Number(c.returns)) return fetchFull();
+    if (j.items && j.items.length) items.sort(byRow);
+    if (j.cash && j.cash.length) cash.sort(byRow);
+    if (j.returns && j.returns.length) returns.sort((a, b) => Number(a.id) - Number(b.id));
+    return { data: { items, cash, returns }, at: j.at, full: false };
+  }
+  async function load(force, full) {
+    const now = Date.now();
+    if (!force && now - loadedAt < FRESH_MS) return DATA;
+    const seq = ++loadSeq;
+    let r;
+    if (full || !loadedAt || now - fullAt > FULL_MS) r = await fetchFull();
+    else { try { r = await fetchDelta(); } catch (e) { console.warn('[used2] 바뀐 줄 읽기 실패, 전체로 다시 받음', e); r = await fetchFull(); } }
+    if (seq < appliedSeq) return DATA; // 늦게 도착한 옛 응답은 버림
+    appliedSeq = seq;
+    DATA = r.data; loadedAt = Date.now(); if (r.full) fullAt = loadedAt; syncAt = Date.parse(r.at) || loadedAt;
     return DATA;
   }
   // 반품 규칙(종훈 확정 12/1): 판매취소·판매완료 반품처리 때 원래 판매는 판매월에 그대로 남고, 반품한 달에만 환수.
@@ -177,7 +208,7 @@
       const j = await rpc('used_t2_cash_save', { p: { request_id: reqId(opts), action: 'cash_cancel', cash_id: (data && (data['ID'] || data.id)) || '', fields: {} } });
       return withInitial({ status: 'success', id: j.cash_id, cancelled: true, requestId: reqId(opts) });
     },
-    async appClearServerCache() { await load(true); return { status: 'success', message: '새로 불러왔습니다' }; }
+    async appClearServerCache() { await load(true, true); return { status: 'success', message: '새로 불러왔습니다' }; }
   };
 
   // 지금 앱 서버처럼: 저장이 확실히 안 된 업무 거부(다른 창에서 먼저 바뀜·관리번호 불일치 등)는 retrySafe로 돌려줘서
@@ -192,7 +223,7 @@
       catch (e) { const msg = String((e && e.message) || e); if (LOCKED_RE.test(msg)) return { status: 'error', retrySafe: true, message: LOCKED_MSG }; if (SAFE_REJECT.test(msg)) return { status: 'error', retrySafe: true, message: msg }; throw e; }
     }
     if (typeof server[name] !== 'function') throw new Error('새 앱에서 아직 준비 안 된 기능: ' + name);
-    await load(false);
+    await load(name === 'appGetInitialData'); // 시작·로고 새로고침은 항상 최신(바뀐 줄만), 다른 화면은 20초 안이면 그대로
     const res = server[name].apply(null, args);
     if (name === 'appGetProfitData') return applyReturnsToProfit(res, args[0]);
     if (name === 'appGetMonthlySummary') return applyReturnsToMonthly(res);
