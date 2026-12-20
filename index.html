@@ -9314,6 +9314,9 @@ body .fab .plus{color:#ffac6f!important}
 #screen-stock .sc-find{border-color:#e4e5e8}
 #app #screen-stock .sc-find:focus-within{border-color:#ec995e}
 #app #screen-stock #stock-filter-bar .filter-chip.active{background:#fff!important;color:inherit!important;box-shadow:inset 0 0 0 3px #ff914a!important}
+#app #screen-stock #stock-filter-bar .ys-sort-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+#app #screen-stock #stock-filter-bar .ys-sort-chip i{font-style:normal;font-size:22px;color:#8a97a8}
+#app #screen-stock #stock-filter-bar .ys-sort-chip #sort-stock{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;font-size:30px!important;cursor:pointer;appearance:none!important}
 #screen-stock #sc-label::before{content:"";display:inline-block;width:6px;height:27px;border-radius:4px;background:#ff761d;margin-right:14px;vertical-align:-2px}
 body #tab-stock.active::after{background:#fff!important;border-color:#f0ebe7!important}
 </style>
@@ -9455,16 +9458,14 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
           <button class="filter-chip" onclick="setStockFilter('samsung')" data-filter="samsung">삼성</button>
           <button class="filter-chip" onclick="setStockFilter('apple')" data-filter="apple">애플</button>
           <button class="filter-chip" onclick="setStockFilter('long')" data-filter="long" title="보유 60일 이상" aria-label="보유기간 60일 이상">보유기간</button>
-          <button class="filter-chip" onclick="ysEl('ys-price').hidden=!ysEl('ys-price').hidden;if(!ysEl('ys-price').hidden)ysPrice()" data-filter="price">매입가 ▾</button>
+          <label class="filter-chip ys-sort-chip"><span id="ys-sort-label">입고일순</span><i aria-hidden="true">▾</i><select aria-label="재고 정렬" id="sort-stock" onchange="syncSort(this.value)">
+            <option value="date_desc">입고일순</option>
+            <option value="date_asc">오래된순</option>
+            <option value="price_asc">낮은가격순</option>
+            <option value="price_desc">높은가격순</option>
+          </select></label>
         </div>
-        <div id="ys-price" class="ys-panel" hidden><select id="ys-band" aria-label="매입가 범위" onchange="ysPrice()"><option value="0">10만 미만</option><option value="1">10만 이상 ~ 20만 미만</option><option value="2">20만 이상 ~ 30만 미만</option><option value="3">30만 이상 ~ 50만 미만</option><option value="4">50만 이상</option><option value="custom">직접 입력</option></select><div id="ys-custom" hidden><input aria-label="최소 만원" type="number" min="0" id="ys-min" placeholder="최소"> 이상 <input aria-label="최대 만원" type="number" min="0" id="ys-max" placeholder="최대"> 미만 (만원) <button onclick="ysPrice()">적용</button></div></div>
         <div class="sc-heading"><strong><span id="sc-label">현재 재고</span> <span id="count-stock"></span></strong>
-          <select aria-label="재고 정렬" id="sort-stock" onchange="syncSort(this.value)">
-          <option value="date_desc">입고일순</option>
-          <option value="date_asc">오래된순</option>
-          <option value="price_asc">낮은가격순</option>
-          <option value="price_desc">높은가격순</option>
-        </select>
         </div>
       </div>
       <div id="stock-retry" role="alert" hidden style="background:#fff;border-radius:16px;padding:18px;text-align:center;color:#183457;margin:12px 0">
@@ -9779,15 +9780,7 @@ async function ysCopy(){
  catch{prompt('관리번호 복사',currentItem['관리번호'])}
 }
 const ysBands=[[0,10],[10,20],[20,30],[30,50],[50,Infinity]];
-let ysRange=[0,10],ysPeriod='month';
-function ysPrice(){
- const sel=ysEl('ys-band'),custom=sel.value==='custom';
- ysEl('ys-custom').hidden=!custom;
- const lo=Number(ysEl('ys-min').value),hi=ysEl('ys-max').value?Number(ysEl('ys-max').value):Infinity;
- if(custom&&(!(lo>=0)||!(hi>lo))){showToast('최대 금액을 최소 금액보다 크게 입력해 주세요');return}
- ysRange=custom?[lo,hi]:ysBands[+sel.value];
- setStockFilter('price')
-}
+let ysPeriod='month';
 function ysSpec(d){return JSON.stringify(['브랜드','모델명','매입가','용량','색상','등급'].map(k=>String(d[k]||'').trim()))}
 function ysSuffix(d,rows){
  const id=String(d['관리번호']||'');
@@ -10544,6 +10537,8 @@ function syncSort(value, shouldRender=true){
     const el = document.getElementById(id);
     if(el) el.value = currentSort;
   });
+  const sortLabel = document.getElementById('ys-sort-label'), sortEl = document.getElementById('sort-stock');
+  if(sortLabel && sortEl) sortLabel.textContent = sortEl.selectedOptions?.[0]?.text || '입고일순';
   if(shouldRender){
     render();
     if(document.getElementById('screen-sold')?.classList.contains('active')) loadSoldData();
@@ -10678,7 +10673,7 @@ function matchesSoldSearch(d, q){
 }
 
 function setStockFilter(filter){
-  stockFilter = filter || 'all';if(stockFilter!=='price')ysEl('ys-price').hidden=true;
+  stockFilter = filter || 'all';
   document.querySelectorAll('#stock-filter-bar .filter-chip').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === stockFilter);
   });
@@ -10686,7 +10681,6 @@ function setStockFilter(filter){
 }
 
 function matchesStockFilter(d){
-  if(stockFilter==='price')return num(d['매입가'])>=ysRange[0]*10000&&num(d['매입가'])<ysRange[1]*10000;
   if(stockFilter === 'long') {
     const days = calcDays(d['입고일']);
     return days !== null && days >= 60;
@@ -10699,7 +10693,7 @@ function matchesStockFilter(d){
 }
 
 function stockFilterLabel(){
-  if(stockFilter==='price')return '매입 '+ysRange[0]+'만 이상'+(isFinite(ysRange[1])?' '+ysRange[1]+'만 미만':'');return ({all:'현재 재고', long:'보유 60일 이상', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
+  return ({all:'현재 재고', long:'보유 60일 이상', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
 }
 
 function activeMonthBase(){
