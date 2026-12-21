@@ -9289,9 +9289,7 @@ body .fab .plus{color:#ffac6f!important}
 #stock-filter-bar.sc-filters{display:flex;gap:12px;margin:21px 0 13px;overflow-x:auto}
 #app #screen-stock #stock-filter-bar .filter-chip{flex:1 0 auto!important;min-width:0!important;height:76px!important;border:0!important;border-radius:18px!important;background:#f2f5f9!important;color:#41546d!important;padding:0 15px!important;font-size:30px!important;font-weight:650!important;white-space:nowrap;box-shadow:none!important}
 #app #screen-stock #stock-filter-bar .filter-chip.active{background:#172f51!important;color:white!important}
-.sc-heading,.sc-line,.sc-meta{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.sc-heading{padding:6px 2px 15px;font-size:35px}
-.sc-heading #count-stock{color:#496380;font-size:32px}
+.sc-line,.sc-meta{display:flex;align-items:center;justify-content:space-between;gap:18px}
 #app #screen-stock #sort-stock{height:68px!important;width:auto!important;max-width:45%;margin:0!important;border:none!important;background-color:transparent!important;color:#546882!important;padding:0 8px!important;font-size:30px!important;appearance:auto!important}
 #app #screen-stock .sc-row{background:#fff;cursor:pointer;display:block;padding:25px 20px;border-bottom:2px solid #e9eef4;color:#142947;font-variant-numeric:tabular-nums}
 #app #screen-stock .sc-row:hover,#app #screen-stock .sc-row:active{background:#f6f9fc}
@@ -9317,7 +9315,6 @@ body .fab .plus{color:#ffac6f!important}
 #app #screen-stock #stock-filter-bar .ys-sort-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 #app #screen-stock #stock-filter-bar .ys-sort-chip i{font-style:normal;font-size:22px;color:#8a97a8}
 #app #screen-stock #stock-filter-bar .ys-sort-chip #sort-stock{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;font-size:30px!important;cursor:pointer;appearance:none!important}
-#screen-stock #sc-label::before{content:"";display:inline-block;width:6px;height:27px;border-radius:4px;background:#ff761d;margin-right:14px;vertical-align:-2px}
 body #tab-stock.active::after{background:#fff!important;border-color:#f0ebe7!important}
 </style>
 <style id="other-brand-accent">
@@ -9464,8 +9461,6 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
             <option value="price_asc">낮은가격순</option>
             <option value="price_desc">높은가격순</option>
           </select></label>
-        </div>
-        <div class="sc-heading"><strong><span id="sc-label">현재 재고</span> <span id="count-stock"></span></strong>
         </div>
       </div>
       <div id="stock-retry" role="alert" hidden style="background:#fff;border-radius:16px;padding:18px;text-align:center;color:#183457;margin:12px 0">
@@ -10692,10 +10687,6 @@ function matchesStockFilter(d){
   return true;
 }
 
-function stockFilterLabel(){
-  return ({all:'현재 재고', long:'보유 60일 이상', high:'고가재고', samsung:'삼성 재고', apple:'애플 재고', nograde:'미등급 재고'})[stockFilter] || '현재 재고';
-}
-
 function activeMonthBase(){
   ensureProfitMonth();
   return profitMonth || new Date();
@@ -10921,7 +10912,6 @@ function renderStock(){
   const stockRows = allData.filter(d => d['판매상태'] === '재고중');
   const scopedRows = stockRows.filter(d => matchesStockFilter(d));
   const data = sortData(scopedRows.filter(d => matchesSearch(d, q)));
-  document.getElementById('count-stock').textContent = data.length + '대';
 
   ysCounts=new Map();for(const d of stockRows){const k=ysSpec(d);ysCounts.set(k,(ysCounts.get(k)||0)+1)}
   const totalCost = data.reduce((s,d) => s + num(d['매입가']), 0);
@@ -10930,8 +10920,6 @@ function renderStock(){
   const fallbackMonthPurchase = scopedRows.filter(d => isSameMonth(d['입고일'], baseMonth)).length;
   const monthPurchase = Number(initialSummary && initialSummary.monthPurchaseCount !== undefined ? initialSummary.monthPurchaseCount : fallbackMonthPurchase) || 0;
 
-  const title = document.getElementById('sc-label');
-  if(title) title.textContent = stockFilterLabel();
   const mini = document.getElementById('stock-mini-summary');
   if(mini){
     mini.innerHTML = `
