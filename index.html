@@ -11308,7 +11308,7 @@ function renderSold(){
   const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered
     : (ysCashP && window.__USED2 && window.__USED2.data) ? (window.__USED2.data().returns || []).filter(t => { const d = String(t.return_date || '').slice(0,10); return d >= ysCashP.start && d <= ysCashP.end; }).reduce((a,t) => a + Number(t.recovered || 0), 0) : 0;
   const combinedMargin = totalMargin + cashTotal - returnRecoveredV2;
-  document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):(ysCashP?(ysCashRows?'합계마진':'현금 제외'):'기기마진'), (isSearchMode||(soldMode!=='month'&&!ysCashP))?'':'기기 '+fmtShort(totalMargin)); // 12-25 종훈: 합계마진 아래 기기마진(환수·현금 빼기 전) 한 줄
+  document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):(ysCashP?(ysCashRows?'합계마진':'현금 제외'):'기기마진')); // 12-25 종훈 C안: 합계마진 숫자 하나만(기기 보조 줄 뺌)
   document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysDaily(data)}</div>` : emptyState('0', empty);
   renderCashIncome();
 }
@@ -13778,7 +13778,7 @@ html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
 html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
 <script src="used2-addform.js?v=20261217-1"></script>
-<script src="used2-exchange.js?v=20261225-2"></script>
+<script src="used2-exchange.js?v=20261225-3"></script>
 <script src="used2-stats.js?v=20261214-6"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>

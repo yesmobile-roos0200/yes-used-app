@@ -105,7 +105,7 @@
   // 교환일 = 반품 기록(used_t2_returns, kind 교환)의 return_date. 새 폰·차액은 교환 요청 기록(used_t2_requests)에서 읽음(읽기만).
   // 상단 판매건수·판매금액·합계마진 3칸은 그대로 둠.
   const st3 = document.createElement('style');
-  st3.textContent = '#list-exchange .sale-row{cursor:pointer}#list-exchange .ex-net{font-weight:900}';
+  st3.textContent = '#list-exchange .sale-row{cursor:pointer}#list-exchange .ex-one{padding-bottom:22px!important}#list-exchange .sale-row-price.ex-pos{color:#15803d!important}#list-exchange .sale-row-price.ex-neg{color:#E5484D!important}#list-exchange .sale-row-price.ex-zero{color:#667085!important}#count-exchange .ex-pos{color:#15803d}#count-exchange .ex-neg{color:#E5484D}';
   document.head.appendChild(st3);
   let exReq = null, exReqAt = 0, exReqBusy = false, exReqFail = 0;
   function exPeriod() {
@@ -146,18 +146,12 @@
     const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero';
     const sh = v => { v = Number(v) || 0; return (v > 0 ? '+' : '') + (Math.abs(v) >= 10000 ? fmtShort(v) : v.toLocaleString('ko-KR') + '원'); };
     const diffTxt = diff === null ? '-' : diff > 0 ? '받음 ' + fmt(diff) : diff < 0 ? '돌려줌 ' + fmt(-diff) : '없음';
-    const title = nw ? name(nw) : (info ? '새 폰 ' + String(info.new_manage_id || '') : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중'));
-    const line = (k, v) => '<div class="sale-row-meta-line"><span class="sale-row-key">' + k + '</span><span class="sale-row-val">' + v + '</span></div>';
+    // 12-25 종훈 C안: 한 줄 = '새 폰 ← 돌려받은 폰' + 순마진(새 기기 마진 − 환수). 자세한 건 눌러서 새 폰 상세
+    const m = x => (x && x['모델명']) || '';
+    const title = (nw ? m(nw) : (info ? '새 폰' : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중'))) + ' ← ' + (m(ret) || String(t.manage_id || ''));
+    const val = net === null ? -rec : net;
     const click = nw ? ' onclick="openDetail(\'' + encodeItem(nw) + '\')"' : '';
-    return '<div class="sale-row"' + click + '>' +
-      '<div class="sale-row-main"><div class="sale-row-model">' + escapeHtml(title || '(모델명 없음)') + '</div><div class="sale-row-price">' + (newPrice === null ? '' : fmt(newPrice)) + '</div></div>' +
-      '<div class="sale-row-body"><div class="sale-row-meta">' +
-      line('교환일', escapeHtml(String(t.return_date || '-'))) +
-      line('돌려받음', escapeHtml(name(ret) || String(t.manage_id || '')) + ' · ' + fmt(t.sold_price) + ' <span style="color:#8B95A5">(' + escapeHtml(String(t.orig_sold_date || '-')) + ' 판매)</span>') +
-      line('차액', escapeHtml(diffTxt)) +
-      // 12-25 종훈 "기기마진도 포함해서 심플하게": 마진은 한 줄(기기 · 순)
-      '<div class="sale-row-margin ' + (net === null ? cls(-rec) : cls(net)) + '">' + (net === null ? '환수 ' + sh(-rec) : '<span style="color:' + ysTone(newMargin) + '">기기 ' + sh(newMargin) + '</span> · <span class="ex-net" style="color:' + ysTone(net) + '">순 ' + sh(net) + '</span>') + '</div>' +
-      '</div></div></div>';
+    return '<div class="sale-row ex-one"' + click + '><div class="sale-row-main"><div class="sale-row-model">' + escapeHtml(title) + '</div><div class="sale-row-price ex-' + cls(val) + '">' + sh(val) + '</div></div></div>';
   }
   function renderExchanges() {
     const head = document.getElementById('exchange-section-head'), list = document.getElementById('list-exchange');
@@ -177,6 +171,10 @@
     if (missing && !exReqBusy && Date.now() - exReqAt > (exReq ? 20000 : 0) && Date.now() - exReqFail > 30000) exFetchReq();
     const byId = {}; (D.items || []).forEach(x => { byId[String(x['관리번호']).toUpperCase()] = x; });
     list.innerHTML = '<div class="sales-list-native">' + rows.map(r => exRow(r, exReq && exReq.get(String(r.request_id || '')), byId)).join('') + '</div>';
+    // 제목 옆: 'N건 · 순마진 합계' (새 폰 정보가 다 있을 때만 합계)
+    let tot = 0, ok = true;
+    rows.forEach(r => { const inf = exReq && exReq.get(String(r.request_id || '')); const nw = inf && byId[String(inf.new_manage_id || '').toUpperCase()]; if (!nw) { ok = false; return; } tot += Number(inf.new_price || 0) - num(nw['매입가']) - Number(r.recovered || 0); });
+    if (c && ok) { tot = Number(tot) || 0; c.innerHTML = rows.length + '건 · <span class="ex-' + (tot > 0 ? 'pos' : tot < 0 ? 'neg' : 'zero') + '">' + (tot > 0 ? '+' : '') + (Math.abs(tot) >= 10000 ? fmtShort(tot) : tot.toLocaleString('ko-KR') + '원') + '</span>'; }
   }
   window.ysRenderExchanges = renderExchanges;
   window.__USED2_EXCHANGE = { openExchange, renderExchanges };
