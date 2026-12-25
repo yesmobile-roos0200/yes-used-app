@@ -148,7 +148,8 @@
     const diffTxt = diff === null ? '-' : diff > 0 ? '받음 ' + fmt(diff) : diff < 0 ? '돌려줌 ' + fmt(-diff) : '없음';
     // 12-25 종훈 C안: 한 줄 = '새 폰 ← 돌려받은 폰' + 순마진(새 기기 마진 − 환수). 자세한 건 눌러서 새 폰 상세
     const m = x => (x && x['모델명']) || '';
-    const title = (nw ? m(nw) : (info ? '새 폰' : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중'))) + ' ← ' + (m(ret) || String(t.manage_id || ''));
+    // 12-25 종훈: 원래 판 폰 → 새로 바꿔 간 폰 순서
+    const title = (m(ret) || String(t.manage_id || '')) + ' → ' + (nw ? m(nw) : (info ? '새 폰' : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중')));
     const val = net === null ? -rec : net;
     const click = nw ? ' onclick="openDetail(\'' + encodeItem(nw) + '\')"' : '';
     // 12-25 뮤즈 #518: 교환일(MM-DD) 앞에, 누르면 상세라는 › 뒤에
