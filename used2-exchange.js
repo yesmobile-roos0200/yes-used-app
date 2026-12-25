@@ -144,6 +144,7 @@
     const newMargin = nw && info ? newPrice - num(nw['매입가']) : null;
     const net = newMargin === null ? null : newMargin - rec;
     const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero';
+    const sh = v => { v = Number(v) || 0; return (v > 0 ? '+' : '') + (Math.abs(v) >= 10000 ? fmtShort(v) : v.toLocaleString('ko-KR') + '원'); };
     const diffTxt = diff === null ? '-' : diff > 0 ? '받음 ' + fmt(diff) : diff < 0 ? '돌려줌 ' + fmt(-diff) : '없음';
     const title = nw ? name(nw) : (info ? '새 폰 ' + String(info.new_manage_id || '') : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중'));
     const line = (k, v) => '<div class="sale-row-meta-line"><span class="sale-row-key">' + k + '</span><span class="sale-row-val">' + v + '</span></div>';
@@ -154,8 +155,8 @@
       line('교환일', escapeHtml(String(t.return_date || '-'))) +
       line('돌려받음', escapeHtml(name(ret) || String(t.manage_id || '')) + ' · ' + fmt(t.sold_price) + ' <span style="color:#8B95A5">(' + escapeHtml(String(t.orig_sold_date || '-')) + ' 판매)</span>') +
       line('차액', escapeHtml(diffTxt)) +
-      (newMargin === null ? '' : line('마진 계산', '새 기기 <span style="color:' + ysTone(newMargin) + '">' + ysSigned(newMargin) + '</span> · 환수 <span style="color:' + ysTone(-rec) + '">' + ysSigned(-rec) + '</span>')) +
-      '<div class="sale-row-margin ' + (net === null ? cls(-rec) : cls(net)) + '">' + (net === null ? '기존 마진 환수 ' + ysSigned(-rec) : '교환 순마진 <span class="ex-net">' + ysSigned(net) + '</span>') + '</div>' +
+      // 12-25 종훈 "기기마진도 포함해서 심플하게": 마진은 한 줄(기기 · 순)
+      '<div class="sale-row-margin ' + (net === null ? cls(-rec) : cls(net)) + '">' + (net === null ? '환수 ' + sh(-rec) : '<span style="color:' + ysTone(newMargin) + '">기기 ' + sh(newMargin) + '</span> · <span class="ex-net" style="color:' + ysTone(net) + '">순 ' + sh(net) + '</span>') + '</div>' +
       '</div></div></div>';
   }
   function renderExchanges() {
