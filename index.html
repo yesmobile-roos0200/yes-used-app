@@ -11304,7 +11304,9 @@ function renderSold(){
   const ysCashP = isSearchMode ? null : ysCashPeriod(), ysCashRows = ysPeriodCashRows(ysCashP);
   const cashTotal = (!isSearchMode && soldMode === 'month') ? currentCashIncomeTotalForSoldMonth() : (ysCashRows ? ysCashRows.reduce((s,d)=>s+num(d['금액']),0) : 0);
   // 새 앱: 반품은 반품한 달 합계마진에서만 환수(월 보기일 때)
-  const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered : 0;
+  // 12-25 종훈 "이번 달처럼 맞춰줘": 오늘·이번 주도 그 기간에 반품·교환한 환수를 합계마진에서 뺌(반품일 기준)
+  const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered
+    : (ysCashP && window.__USED2 && window.__USED2.data) ? (window.__USED2.data().returns || []).filter(t => { const d = String(t.return_date || '').slice(0,10); return d >= ysCashP.start && d <= ysCashP.end; }).reduce((a,t) => a + Number(t.recovered || 0), 0) : 0;
   const combinedMargin = totalMargin + cashTotal - returnRecoveredV2;
   document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):(ysCashP?(ysCashRows?'합계마진':'현금 제외'):'기기마진'));
   document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysDaily(data)}</div>` : emptyState('0', empty);
