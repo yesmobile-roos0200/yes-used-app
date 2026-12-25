@@ -101,5 +101,82 @@
       return html;
     };
   }
-  window.__USED2_EXCHANGE = { openExchange };
+  // 12-25 종훈 "오늘 교환한 것도 떴음 좋겠음": 판매 탭 기간(오늘·이번 주·월·전체)에 맞춰 교환 목록을 판매완료 아래에 보여 줌.
+  // 교환일 = 반품 기록(used_t2_returns, kind 교환)의 return_date. 새 폰·차액은 교환 요청 기록(used_t2_requests)에서 읽음(읽기만).
+  // 상단 판매건수·판매금액·합계마진 3칸은 그대로 둠.
+  const st3 = document.createElement('style');
+  st3.textContent = '#list-exchange .sale-row{cursor:pointer}#list-exchange .ex-net{font-weight:900}';
+  document.head.appendChild(st3);
+  let exReq = null, exReqAt = 0, exReqBusy = false, exReqFail = 0;
+  function exPeriod() {
+    const q = (document.getElementById('search-sold')?.value || '').trim();
+    if (q) return null;
+    const p2 = n => String(n).padStart(2, '0');
+    if (soldMode === 'month') {
+      const ym = soldMonth.getFullYear() + '-' + p2(soldMonth.getMonth() + 1);
+      return { start: ym + '-01', end: ym + '-31', label: (soldMonth.getMonth() + 1) + '월' };
+    }
+    if (ysPeriod === 'today' || ysPeriod === 'week') {
+      const end = today(), dt = new Date(end + 'T00:00:00Z');
+      if (ysPeriod === 'week') dt.setUTCDate(dt.getUTCDate() - (dt.getUTCDay() + 6) % 7);
+      return { start: dt.toISOString().slice(0, 10), end, label: ysPeriod === 'week' ? '이번 주' : '오늘' };
+    }
+    return { start: '0000-00-00', end: '9999-99-99', label: '전체' };
+  }
+  async function exFetchReq() {
+    if (exReqBusy || !window.__USED2 || !window.__USED2.rest) return;
+    exReqBusy = true;
+    try {
+      const rows = await window.__USED2.rest('used_t2_requests?action=eq.exchange&select=request_id,result&order=created_at.desc&limit=1000');
+      const m = new Map();
+      (rows || []).forEach(r => { if (r && r.request_id && r.result) m.set(String(r.request_id) + ':ret', r.result); });
+      exReq = m; exReqFail = 0;
+    } catch (e) { console.warn('[exchange list] 교환 기록 읽기 실패', e); exReqFail = Date.now(); }
+    finally { exReqBusy = false; exReqAt = Date.now(); try { renderExchanges(); } catch (e) {} }
+  }
+  function exRow(t, info, byId) {
+    const ret = byId[String(t.manage_id).toUpperCase()] || {};
+    const nw = info ? byId[String(info.new_manage_id || '').toUpperCase()] : null;
+    const name = x => (((x && x['브랜드']) || '') + ' ' + ((x && x['모델명']) || '')).trim();
+    const rec = Number(t.recovered || 0);
+    const diff = info ? Number(info.diff || 0) : null;
+    const newPrice = info ? Number(info.new_price || 0) : null;
+    const newMargin = nw && info ? newPrice - num(nw['매입가']) : null;
+    const net = newMargin === null ? null : newMargin - rec;
+    const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero';
+    const diffTxt = diff === null ? '-' : diff > 0 ? '받음 ' + fmt(diff) : diff < 0 ? '돌려줌 ' + fmt(-diff) : '없음';
+    const title = nw ? name(nw) : (info ? '새 폰 ' + String(info.new_manage_id || '') : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중'));
+    const line = (k, v) => '<div class="sale-row-meta-line"><span class="sale-row-key">' + k + '</span><span class="sale-row-val">' + v + '</span></div>';
+    const click = nw ? ' onclick="openDetail(\'' + encodeItem(nw) + '\')"' : '';
+    return '<div class="sale-row"' + click + '>' +
+      '<div class="sale-row-main"><div class="sale-row-model">' + escapeHtml(title || '(모델명 없음)') + '</div><div class="sale-row-price">' + (newPrice === null ? '' : fmt(newPrice)) + '</div></div>' +
+      '<div class="sale-row-body"><div class="sale-row-meta">' +
+      line('교환일', escapeHtml(String(t.return_date || '-'))) +
+      line('돌려받음', escapeHtml(name(ret) || String(t.manage_id || '')) + ' · ' + fmt(t.sold_price) + ' <span style="color:#8B95A5">(' + escapeHtml(String(t.orig_sold_date || '-')) + ' 판매)</span>') +
+      line('차액', escapeHtml(diffTxt)) +
+      (newMargin === null ? '' : line('마진 계산', '새 기기 <span style="color:' + ysTone(newMargin) + '">' + ysSigned(newMargin) + '</span> · 환수 <span style="color:' + ysTone(-rec) + '">' + ysSigned(-rec) + '</span>')) +
+      '<div class="sale-row-margin ' + (net === null ? cls(-rec) : cls(net)) + '">' + (net === null ? '기존 마진 환수 ' + ysSigned(-rec) : '교환 순마진 <span class="ex-net">' + ysSigned(net) + '</span>') + '</div>' +
+      '</div></div></div>';
+  }
+  function renderExchanges() {
+    const head = document.getElementById('exchange-section-head'), list = document.getElementById('list-exchange');
+    if (!head || !list) return;
+    const p = exPeriod();
+    head.classList.toggle('ys-off', !p); list.classList.toggle('ys-off', !p);
+    if (!p) return;
+    const D = window.__USED2 && window.__USED2.data ? window.__USED2.data() : null;
+    const t = document.getElementById('exchange-section-title'), c = document.getElementById('count-exchange');
+    if (t) t.textContent = p.label + ' 교환';
+    if (!D) { if (c) c.textContent = ''; list.innerHTML = emptyState('⏳', '교환 내역을 불러오는 중'); return; }
+    const rows = (D.returns || []).filter(r => r.kind === '교환' && String(r.return_date || '').slice(0, 10) >= p.start && String(r.return_date || '').slice(0, 10) <= p.end)
+      .sort((a, b) => Number(b.id) - Number(a.id));
+    if (c) c.textContent = rows.length + '건';
+    if (!rows.length) { list.innerHTML = emptyState('0', p.label + ' 교환 내역이 없습니다'); return; }
+    const missing = rows.some(r => !exReq || !exReq.has(String(r.request_id || '')));
+    if (missing && !exReqBusy && Date.now() - exReqAt > (exReq ? 20000 : 0) && Date.now() - exReqFail > 30000) exFetchReq();
+    const byId = {}; (D.items || []).forEach(x => { byId[String(x['관리번호']).toUpperCase()] = x; });
+    list.innerHTML = '<div class="sales-list-native">' + rows.map(r => exRow(r, exReq && exReq.get(String(r.request_id || '')), byId)).join('') + '</div>';
+  }
+  window.ysRenderExchanges = renderExchanges;
+  window.__USED2_EXCHANGE = { openExchange, renderExchanges };
 })();

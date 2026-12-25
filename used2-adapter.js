@@ -65,6 +65,15 @@
     return j;
   }
 
+  // 12-25 종훈: 판매 탭 교환 목록용 읽기 전용 조회(교환 요청 기록 used_t2_requests, 로그인·RLS 그대로)
+  async function rest(path) {
+    const t = await token();
+    const r = await fetch(SB_URL + '/rest/v1/' + path, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t } });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('서버 오류 ' + r.status));
+    return j;
+  }
+
   // ── 데이터 ──
   let DATA = { items: [], cash: [], returns: [] };
   let loadedAt = 0, syncAt=0, fullAt = 0, loadSeq = 0, appliedSeq = 0;
@@ -157,7 +166,7 @@
     }
     return res;
   }
-  window.__USED2 = { load, rpc, syncAt:()=>syncAt, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
+  window.__USED2 = { load, rpc, rest, syncAt:()=>syncAt, data: () => DATA, server, mode: () => APP_MODE, returnsInMonth: ym => returnsInMonth(ym) };
 
 
   function findManageId(rowNum, opts) {

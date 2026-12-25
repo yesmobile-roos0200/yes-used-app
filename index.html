@@ -5,7 +5,7 @@
 <!-- 중고관리앱 새 앱(12/2 실사용 전환) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <!-- 12/18 속도: 두 파일은 화면 그리기를 막지 않게 defer(순서 그대로, 데이터 불러오기는 load 뒤라 영향 없음) -->
 <script defer src="server_v43.js?v=20261218-1"></script>
-<script defer src="used2-adapter.js?v=20261218-1"></script>
+<script defer src="used2-adapter.js?v=20261225-1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" id="used2-vp" content="width=980, user-scalable=no">
   <script>
@@ -9495,6 +9495,11 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
         <span class="section-count" id="count-sold"></span>
       </div>
       <div id="list-sold"></div>
+      <div class="section-header" id="exchange-section-head">
+        <span class="section-title" id="exchange-section-title">교환</span>
+        <span class="section-count" id="count-exchange"></span>
+      </div>
+      <div id="list-exchange"></div>
       <div class="section-header">
         <span class="section-title" id="cash-section-title">현금성수익</span>
         <span class="section-count" id="count-cash-income"></span>
@@ -9731,7 +9736,7 @@ let profitLoadedKey = '';
 let profitLoading = null;
 let soldMonth = null;
 const ysEl=id=>document.getElementById(id);
-const ysSigned=n=>(n>0?'+':'')+fmt(n);
+const ysSigned=n=>{n=Number(n)||0;return (n>0?'+':'')+fmt(n)}; // 12-25: −0원 대신 0원
 const ysTone=n=>n>0?'#15803d':n<0?'#E5484D':'#667085';
 function ysPreview(){
  const cost=num(currentItem['매입가']),v=Number(moneyValueV371('s-판매가')),m=v-cost;
@@ -9799,6 +9804,7 @@ function ysControls(){
  for(const n of [ysEl('cash-section-title')?.parentElement,ysEl('list-cash-income')])if(n)n.classList.toggle('ys-off',!monthly&&!periodCash);
  const label=ysEl('sold-month-label');if(!monthly)label.textContent=searching?'전체 기간 검색':({today:'오늘',week:'이번 주 · 월요일부터',all:'전체 기간'})[ysPeriod]||'전체 기간';
  label.parentElement.querySelectorAll('button').forEach(b=>b.style.visibility=monthly?'visible':'hidden');
+ try{if(window.ysRenderExchanges)window.ysRenderExchanges()}catch(e){console.warn('[exchange list]',e)} // 12-25 종훈: 기간별 교환 목록
 }
 function ysDaily(data){
  if(!currentSort.startsWith('date'))return data.map(saleListRow).join('');
@@ -13770,7 +13776,7 @@ html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
 html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
 <script src="used2-addform.js?v=20261217-1"></script>
-<script src="used2-exchange.js?v=20261214-7"></script>
+<script src="used2-exchange.js?v=20261225-1"></script>
 <script src="used2-stats.js?v=20261214-6"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>
