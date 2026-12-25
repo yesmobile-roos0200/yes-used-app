@@ -13778,7 +13778,7 @@ html body .admin-modal .modal-sheet { max-height: 94dvh !important; }
 html body #detail-body .detail-row:has(.detail-val.missing) { display: none !important; }
 </style>
 <script src="used2-addform.js?v=20261217-1"></script>
-<script src="used2-exchange.js?v=20261225-3"></script>
+<script src="used2-exchange.js?v=20261225-4"></script>
 <script src="used2-stats.js?v=20261214-6"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>
@@ -13805,6 +13805,8 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 #app #screen-profit .cash-profit-total{background:#fff!important;border-color:#f3e8df!important}
 #app .u2v .u2-row>span{font-size:31px;overflow-wrap:anywhere}
 #app #screen-sold .ys-off{display:none!important}
+#app #screen-sold .sales-stat{min-height:0!important} /* 12-25 뮤즈 #518: 보조 줄 빠진 뒤 빈칸 줄임 */
+#app #screen-sold #list-cash-income::after{content:'';display:block;height:150px} /* 12-25 뮤즈 #518: 맨 아래 줄 금액이 + 버튼에 안 가리게 */
 #app #screen-sold .sales-stat-sub{font-size:22px!important;font-weight:800!important;color:#667085!important;line-height:1.1!important;margin-top:2px}
 #screen-stats .ys-panel button{margin:8px}#screen-stats .ys-panel summary{cursor:pointer}
 </style></body>

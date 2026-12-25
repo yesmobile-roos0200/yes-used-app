@@ -105,7 +105,7 @@
   // 교환일 = 반품 기록(used_t2_returns, kind 교환)의 return_date. 새 폰·차액은 교환 요청 기록(used_t2_requests)에서 읽음(읽기만).
   // 상단 판매건수·판매금액·합계마진 3칸은 그대로 둠.
   const st3 = document.createElement('style');
-  st3.textContent = '#list-exchange .sale-row{cursor:pointer}#list-exchange .ex-one{padding-bottom:22px!important}#list-exchange .sale-row-price.ex-pos{color:#15803d!important}#list-exchange .sale-row-price.ex-neg{color:#E5484D!important}#list-exchange .sale-row-price.ex-zero{color:#667085!important}#count-exchange .ex-pos{color:#15803d}#count-exchange .ex-neg{color:#E5484D}';
+  st3.textContent = '#list-exchange .sale-row{cursor:pointer}#list-exchange .ex-one{min-height:0!important}#list-exchange .ex-one .sale-row-main{margin-bottom:0!important}#list-exchange .sale-row-price.ex-pos{color:#15803d!important}#list-exchange .sale-row-price.ex-neg{color:#E5484D!important}#list-exchange .sale-row-price.ex-zero{color:#667085!important}#list-exchange .ex-day{color:#8B95A5;font-weight:700;margin-right:18px}#list-exchange .ex-chev{color:#B0B8C4;font-weight:700;margin-left:14px}#count-exchange .ex-pos{color:#15803d}#count-exchange .ex-neg{color:#E5484D}';
   document.head.appendChild(st3);
   let exReq = null, exReqAt = 0, exReqBusy = false, exReqFail = 0;
   function exPeriod() {
@@ -151,7 +151,9 @@
     const title = (nw ? m(nw) : (info ? '새 폰' : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중'))) + ' ← ' + (m(ret) || String(t.manage_id || ''));
     const val = net === null ? -rec : net;
     const click = nw ? ' onclick="openDetail(\'' + encodeItem(nw) + '\')"' : '';
-    return '<div class="sale-row ex-one"' + click + '><div class="sale-row-main"><div class="sale-row-model">' + escapeHtml(title) + '</div><div class="sale-row-price ex-' + cls(val) + '">' + sh(val) + '</div></div></div>';
+    // 12-25 뮤즈 #518: 교환일(MM-DD) 앞에, 누르면 상세라는 › 뒤에
+    const day = String(t.return_date || '').slice(5, 10);
+    return '<div class="sale-row ex-one"' + click + '><div class="sale-row-main"><div class="sale-row-model">' + (day ? '<span class="ex-day">' + escapeHtml(day) + '</span>' : '') + escapeHtml(title) + '</div><div class="sale-row-price ex-' + cls(val) + '">' + sh(val) + (nw ? '<span class="ex-chev">›</span>' : '') + '</div></div></div>';
   }
   function renderExchanges() {
     const head = document.getElementById('exchange-section-head'), list = document.getElementById('list-exchange');
