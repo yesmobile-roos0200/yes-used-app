@@ -9806,13 +9806,32 @@ function ysControls(){
  label.parentElement.querySelectorAll('button').forEach(b=>b.style.visibility=monthly?'visible':'hidden');
  try{if(window.ysRenderExchanges)window.ysRenderExchanges()}catch(e){console.warn('[exchange list]',e)} // 12-25 종훈: 기간별 교환 목록
 }
+function ysRetRange(){ // 12-26 종훈 A안: 날짜 줄에 그날 교환·반품 환수를 뺄 기간 (검색 중엔 안 뺌)
+ if((ysEl('search-sold')?.value||'').trim())return null;
+ const p2=n=>String(n).padStart(2,'0');
+ if(soldMode==='month'){const ym=soldMonth.getFullYear()+'-'+p2(soldMonth.getMonth()+1);return {start:ym+'-01',end:ym+'-31'}}
+ const c=ysCashPeriod();if(c)return {start:c.start,end:c.end};
+ return {start:'0000-00-00',end:'9999-99-99'};
+}
+function ysRetByDay(){
+ const r=ysRetRange(),m=new Map();if(!r)return m;
+ const D=window.__USED2&&window.__USED2.data?window.__USED2.data():null;
+ for(const t of (D&&D.returns)||[]){const d=String(t.return_date||'').slice(0,10),v=Number(t.recovered||0);if(d&&v&&d>=r.start&&d<=r.end)m.set(d,(m.get(d)||0)+v)}
+ return m;
+}
 function ysDaily(data){
  if(!currentSort.startsWith('date'))return data.map(saleListRow).join('');
  const groups=new Map();
  for(const d of data){const k=String(d['판매일']||'날짜 없음').slice(0,10);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d)}
- return [...groups].map(([k,a])=>{
- const v=a.reduce((s,d)=>s+num(d['판매가']),0),m=v-a.reduce((s,d)=>s+num(d['매입가']),0);
- return '<div class="ys-day">'+escapeHtml(k)+' · '+a.length+'건 · '+fmt(v)+' <span style="color:'+ysTone(m)+'">기기마진 '+ysSigned(m)+'</span></div>'+a.map(saleListRow).join('')
+ // 12-26 종훈 A안: 판 날 줄은 그대로, 교환·반품한 날 줄에서 환수를 뺌 (위 합계마진과 같은 기준). 판매가 없는 날도 환수가 있으면 줄을 만듦
+ const ret=ysRetByDay();
+ for(const k of ret.keys())if(!groups.has(k))groups.set(k,[]);
+ const asc=currentSort==='date_asc';
+ const keys=[...groups.keys()].sort((a,b)=>a===b?0:((a<b)===asc?-1:1));
+ return keys.map(k=>{const a=groups.get(k);
+ const v=a.reduce((s,d)=>s+num(d['판매가']),0),m=v-a.reduce((s,d)=>s+num(d['매입가']),0),r=ret.get(k)||0;
+ const tail=r?'<span><em style="font-style:normal;color:'+ysTone(m-r)+'">마진 '+ysSigned(m-r)+'</em> <em style="font-style:normal;color:#8B95A5">(환수 '+ysSigned(-r)+')</em></span>':'<span style="color:'+ysTone(m)+'">기기마진 '+ysSigned(m)+'</span>';
+ return '<div class="ys-day">'+escapeHtml(k)+' · '+a.length+'건 · '+fmt(v)+' '+tail+'</div>'+a.map(saleListRow).join('')
  }).join('')
 }
 window.addEventListener('load',()=>{
@@ -11306,7 +11325,8 @@ function renderSold(){
   // 새 앱: 반품은 반품한 달 합계마진에서만 환수(월 보기일 때)
   // 12-25 종훈 "이번 달처럼 맞춰줘": 오늘·이번 주도 그 기간에 반품·교환한 환수를 합계마진에서 뺌(반품일 기준)
   const returnRecoveredV2 = (!isSearchMode && soldMode === 'month' && window.__USED2 && window.__USED2.returnsInMonth) ? window.__USED2.returnsInMonth(soldMonth.getFullYear() + '-' + String(soldMonth.getMonth()+1).padStart(2,'0')).recovered
-    : (ysCashP && window.__USED2 && window.__USED2.data) ? (window.__USED2.data().returns || []).filter(t => { const d = String(t.return_date || '').slice(0,10); return d >= ysCashP.start && d <= ysCashP.end; }).reduce((a,t) => a + Number(t.recovered || 0), 0) : 0;
+    : (ysCashP && window.__USED2 && window.__USED2.data) ? (window.__USED2.data().returns || []).filter(t => { const d = String(t.return_date || '').slice(0,10); return d >= ysCashP.start && d <= ysCashP.end; }).reduce((a,t) => a + Number(t.recovered || 0), 0)
+    : (!isSearchMode && soldMode !== 'month' && ysPeriod === 'all' && window.__USED2 && window.__USED2.data) ? (window.__USED2.data().returns || []).reduce((a,t) => a + Number(t.recovered || 0), 0) : 0; // 12-26 종훈 A안: 전체도 환수 차감
   const combinedMargin = totalMargin + cashTotal - returnRecoveredV2;
   document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):(ysCashP?(ysCashRows?'합계마진':'현금 제외'):'기기마진')); // 12-25 종훈 C안: 합계마진 숫자 하나만(기기 보조 줄 뺌)
   document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysDaily(data)}</div>` : emptyState('0', empty);
