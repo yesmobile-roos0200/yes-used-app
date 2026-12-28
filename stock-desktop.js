@@ -376,7 +376,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'stock-desktop.css?v=20261228-2';
+  css.href = 'stock-desktop.css?v=20261228-3';
   css.onload = () => {
     ready = true;
     mq.addEventListener('change', applyLayout);
