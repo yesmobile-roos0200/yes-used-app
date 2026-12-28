@@ -18,6 +18,7 @@
   let soldView = '';
   const css = document.createElement('style');
   css.textContent = '#screen-sold.ysv-on .ysv-hide{display:none!important}' +
+    '#ysv-ret-head[hidden],#ysv-ret-list[hidden]{display:none!important}' +
     '.ysv-tag{display:inline-block;margin-left:10px;padding:1px 10px;border:1.5px solid #D0D5DD;border-radius:999px;color:#667085;font-size:.72em;font-weight:900;vertical-align:middle;background:#fff}' +
     '.ysv-tag.is-cancel{border-color:#FFD0D4;color:#E5484D}' +
     '#screen-sold .ysv-row .sale-row-price.ysv-neg{color:#E5484D}' +
