@@ -8,20 +8,22 @@
  *   상자 위 라벨도 '따로 보기 · 교환'처럼, 종류별 건수는 + 버튼에 안 가리게 제목 아래 왼쪽 줄로.
  * 12-28 3차 종훈 "둘 다 고쳐 줘"(#573 924): 취소일 기록을 다 받기 전엔 건수·금액을 '-'로 두고 받으면 한 번에(입고일로 임시로 세지 않음),
  *   못 받으면 '다시 불러오기' 버튼. 판매 탭을 열 때 미리 받아 둠. 판매 탭 월 이동 › 를 + 버튼 자리에서 비켜 둠.
+ * 12-28 4차 종훈: '교환'·'반품·매입취소' 두 항목을 '교환' 하나로 합침. 고르면 교환 목록이 위, 그 아래 반품·판매취소·매입취소 목록.
+ *   '따로 보기' 문구 뺌. 요약 3칸 = 교환·취소 건수 · 환수(교환+반품·판매취소) · 교환 순마진. 매입취소액은 아래 제목 밑 줄에.
  * 읽기만 함. 저장·계산은 안 건드림. 정렬값(currentSort)·판매 캐시도 안 건드림.
  */
 (function () {
   'use strict';
-  const VIEWS = { view_exchange: '교환', view_returns: '반품·매입취소' };
+  const VIEWS = { view_exchange: '교환' };
   let soldView = '';
   const css = document.createElement('style');
   css.textContent = '#screen-sold.ysv-on .ysv-hide{display:none!important}' +
     '.ysv-tag{display:inline-block;margin-left:10px;padding:1px 10px;border:1.5px solid #D0D5DD;border-radius:999px;color:#667085;font-size:.72em;font-weight:900;vertical-align:middle;background:#fff}' +
     '.ysv-tag.is-cancel{border-color:#FFD0D4;color:#E5484D}' +
-    '#list-sold .ysv-row .sale-row-price.ysv-neg{color:#E5484D}' +
-    '#list-sold .ysv-row .sale-row-price.ysv-zero{color:#667085}' +
-    '#list-sold .ysv-sub{margin:2px 4px 14px;color:#667085;font-size:22px;font-weight:800}' +
-    '#list-sold .ysv-retry{display:block;margin:14px auto 0;padding:12px 26px;border:2px solid #ff761d;border-radius:14px;background:#fff;color:#c2410c;font:inherit;font-weight:900}' +
+    '#screen-sold .ysv-row .sale-row-price.ysv-neg{color:#E5484D}' +
+    '#screen-sold .ysv-row .sale-row-price.ysv-zero{color:#667085}' +
+    '#screen-sold .ysv-sub{margin:2px 4px 14px;color:#667085;font-size:22px;font-weight:800}' +
+    '#screen-sold .ysv-retry{display:block;margin:14px auto 0;padding:12px 26px;border:2px solid #ff761d;border-radius:14px;background:#fff;color:#c2410c;font:inherit;font-weight:900}' +
     // 3차: + 버튼(오른쪽 아래 고정, 폭 94px) 세로줄에 › 가 오지 않게 오른쪽 여백
     '#screen-sold .profit-top .month-btn:last-child{margin-right:84px}';
   document.head.appendChild(css);
@@ -33,11 +35,13 @@
   // ── 정렬 목록에 두 항목 붙이기 ──
   function addOptions() {
     const sel = el('sort-sold');
-    if (!sel || sel.querySelector('optgroup[data-ysv]')) return;
-    const g = document.createElement('optgroup');
-    g.label = '따로 보기'; g.dataset.ysv = '1';
-    Object.keys(VIEWS).forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = VIEWS[v]; g.appendChild(o); });
-    sel.appendChild(g);
+    if (!sel || sel.querySelector('option[data-ysv]')) return;
+    Object.keys(VIEWS).forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = VIEWS[v]; o.dataset.ysv = '1'; sel.appendChild(o); });
+    // 4차: 교환 목록 바로 아래에 반품·매입취소 칸(제목 + 목록)을 만들어 둠. 교환 보기일 때만 보임
+    const exList = el('list-exchange');
+    if (exList && !el('ysv-ret-head')) {
+      exList.insertAdjacentHTML('afterend', '<div class="section-header" id="ysv-ret-head" hidden><span class="section-title" id="ysv-ret-title">반품·매입취소</span><span class="section-count" id="ysv-ret-count"></span></div><div id="ysv-ret-list" hidden></div>');
+    }
     sel.removeAttribute('onchange');
     sel.onchange = function () {
       const v = this.value;
@@ -63,11 +67,11 @@
     scr.classList.toggle('ysv-on', !!soldView);
     const soldHead = el('sold-section-title') && el('sold-section-title').parentElement;
     const cashHead = el('cash-section-title') && el('cash-section-title').parentElement;
-    const hide = soldView === 'view_exchange' ? [soldHead, el('list-sold'), cashHead, el('list-cash-income')]
-      : soldView === 'view_returns' ? [el('exchange-section-head'), el('list-exchange'), cashHead, el('list-cash-income')] : [];
+    const hide = soldView === 'view_exchange' ? [soldHead, el('list-sold'), cashHead, el('list-cash-income')] : [];
+    ['ysv-ret-head', 'ysv-ret-list'].forEach(id => { const n = el(id); if (n) n.hidden = !soldView; });
     document.querySelectorAll('#screen-sold [data-ysv-slot]').forEach(n => n.classList.toggle('ysv-hide', hide.includes(n)));
     const lab = document.querySelector('#screen-sold .sold-filter-title');
-    if (lab) { if (!lab.dataset.ysvOrig) lab.dataset.ysvOrig = lab.textContent; lab.textContent = soldView ? '따로 보기 · ' + VIEWS[soldView] : lab.dataset.ysvOrig; }
+    if (lab) { if (!lab.dataset.ysvOrig) lab.dataset.ysvOrig = lab.textContent; lab.textContent = soldView ? '교환 · 반품 · 매입취소' : lab.dataset.ysvOrig; }
   }
 
   // ── 따로 보기일 때 위 요약 3칸 ──
@@ -78,12 +82,16 @@
     return '<div class="sales-stat"><div class="sales-stat-label">' + escapeHtml(label) + '</div><div class="sales-stat-value' + cls + '">' + val + '</div></div>';
   }
   function renderStats(cards) { const st = el('stats-sold'); if (st) st.innerHTML = cards.join(''); }
+  // 4차: 교환 + 반품·매입취소 합친 요약. 건수는 취소한 날 기록(evMap)까지 받아야, 순마진은 새 폰 정보까지 받아야 숫자를 냄(그 전엔 '-')
+  let lastRet = null;
   function exchangeStats() {
     if (soldView !== 'view_exchange') return;
     const p = period(), X = window.__USED2_EXCHANGE;
     const sm = X && X.summary ? X.summary(p.start, p.end) : null;
-    if (!sm) { renderStats([stat('교환건수', '-'), stat('환수', '-'), stat('교환 순마진', '-')]); return; }
-    renderStats([stat('교환건수', sm.count + '건'), stat('환수', signedAmt(-sm.recovered), -sm.recovered), stat('교환 순마진', sm.ok ? signedAmt(sm.net) : '-', sm.ok ? sm.net : 0)]);
+    const ret = lastRet;
+    const cnt = sm && ret ? (sm.count + ret.rows.length) + '건' : '-';
+    const rec = sm && ret ? sm.recovered + ret.rec : null;
+    renderStats([stat('교환·취소', cnt), stat('환수', rec === null ? '-' : signedAmt(-rec), rec === null ? 0 : -rec), stat('교환 순마진', sm && sm.ok ? signedAmt(sm.net) : '-', sm && sm.ok ? sm.net : 0)]);
   }
 
   // ── 기간 ──
@@ -117,7 +125,7 @@
       });
       evMap = m; evFail = 0;
     } catch (e) { console.warn('[views] 상태 기록 읽기 실패', e); evFail = Date.now(); }
-    finally { evBusy = false; evAt = Date.now(); if (soldView === 'view_returns') { try { renderSold(); } catch (e) {} } }
+    finally { evBusy = false; evAt = Date.now(); if (soldView) { try { renderSold(); } catch (e) {} } }
   }
 
   function tag(kind) { return '<span class="ysv-tag' + (kind === '매입취소' ? ' is-cancel' : '') + '">' + escapeHtml(kind) + '</span>'; }
@@ -167,29 +175,31 @@
 
   function renderReturns() {
     const p = period();
-    const title = el('sold-section-title'), count = el('count-sold'), box = el('list-sold');
+    const title = el('ysv-ret-title'), count = el('ysv-ret-count'), box = el('ysv-ret-list');
     if (!title || !count || !box) return;
     title.textContent = p.label + ' 반품·매입취소';
+    lastRet = null;
     if (!evMap && !evBusy && !evFail) fetchEvents();
     else if (evMap && !evBusy && Date.now() - evAt > 60000) fetchEvents();
     // 3차: 취소일 기록(evMap)을 받기 전엔 숫자를 내지 않음. 입고일로 임시로 세면 12월에 취소한 옛 기기가 빠져 잠깐 틀린 숫자가 보였음
     if (!evMap) {
       count.textContent = '-';
-      renderStats([stat('반품·취소', '-'), stat('환수', '-'), stat('매입취소액', '-')]);
+      exchangeStats();
       box.innerHTML = (evFail && !evBusy) ? emptyState('!', '취소한 날 기록을 못 불러왔어요') + '<button type="button" class="ysv-retry" onclick="window.__USED2_VIEWS.retry()">다시 불러오기</button>' : emptyState('⏳', '반품·매입취소 내역을 불러오는 중');
       return;
     }
     const rows = buildReturns(p);
-    if (!rows) { count.textContent = ''; box.innerHTML = emptyState('⏳', '반품·매입취소 내역을 불러오는 중'); renderStats([stat('반품·취소', '-'), stat('환수', '-'), stat('매입취소액', '-')]); return; }
+    if (!rows) { count.textContent = '-'; box.innerHTML = emptyState('⏳', '반품·매입취소 내역을 불러오는 중'); exchangeStats(); return; }
     const n = k => rows.filter(r => r.kind === k).length;
     const parts = ['매입취소', '반품', '판매취소'].filter(k => n(k)).map(k => k + ' ' + n(k));
     count.textContent = rows.length + '건';
-    const sub = parts.length > 1 ? '<div class="ysv-sub">' + escapeHtml(parts.join(' · ')) + '</div>' : '';
-    const note = '';
-    box.innerHTML = rows.length ? sub + note + '<div class="sales-list-native">' + rows.map(rowHtml).join('') + '</div>' : emptyState('0', p.label + ' 반품·매입취소 내역이 없습니다');
     const rec = rows.reduce((a, r) => a + (r.amountIsMinus ? -r.amount : 0), 0);
     const cancelBuy = rows.reduce((a, r) => a + (r.amountIsMinus ? 0 : num(r.item && r.item['매입가'])), 0);
-    renderStats([stat('반품·취소', rows.length + '건'), stat('환수', signedAmt(-rec), -rec), stat('매입취소액', amt(cancelBuy))]);
+    if (cancelBuy) parts.push('매입취소액 ' + amt(cancelBuy));
+    const sub = parts.length ? '<div class="ysv-sub">' + escapeHtml(parts.join(' · ')) + '</div>' : '';
+    box.innerHTML = rows.length ? sub + '<div class="sales-list-native">' + rows.map(rowHtml).join('') + '</div>' : emptyState('0', p.label + ' 반품·매입취소 내역이 없습니다');
+    lastRet = { rows, rec };
+    exchangeStats();
   }
 
   // ── 판매 탭 그리기에 끼우기 ──
@@ -199,8 +209,7 @@
       const r = origRender.apply(this, arguments);
       try {
         addOptions(); apply();
-        if (soldView === 'view_returns') renderReturns();
-        else if (soldView === 'view_exchange') exchangeStats();
+        if (soldView) renderReturns();
         else if (!evMap && !evBusy && !evFail) fetchEvents(); // 판매 탭 열 때 미리 받아 둠(화면 변화 없음)
       } catch (e) { console.warn('[views]', e); }
       return r;
