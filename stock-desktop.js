@@ -120,6 +120,35 @@
       ${lenses.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#181e27" stroke="#90959e"/><circle cx="${x-1}" cy="${y-1}" r="2" fill="#39445c"/>`).join('')}
       <circle cx="${apple?28:25}" cy="${apple?10:22}" r="2.3" fill="#fff5da"/></svg>`;
   }
+  /* #592 기종 대표 이미지: assets/models/models.json({키워드: 파일명}) 긴 키워드부터 부분일치.
+     용량·색상·상태 메모는 '_'·괄호 뒤로 떨어져 매칭에 안 끼고, 못 찾으면 기존 그림(phone)을 그대로 씀. */
+  const modelKey = s => value(s).toLowerCase().replace(/[\s-]+/g,'').replace(/[_()[\]{}\/,.·]+/g,'|');
+  let modelMap = null;
+  const modelMissed = new Set();
+  fetch('assets/models/models.json?v=20261228-1')
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP '+r.status)))
+    .then(j => {
+      modelMap = Object.entries(j).map(([k,f]) => [modelKey(k), String(f)])
+        .filter(([k,f]) => k && /^[a-z0-9-]+\.webp$/.test(f))
+        .sort((a,b) => b[0].length - a[0].length);
+      if (enabled() && records[picked]) details();
+    })
+    .catch(err => { modelMap = []; console.warn('기종 이미지 목록을 못 불러와 기본 그림으로 표시합니다.', err.message); });
+  function modelImage(d) {
+    if (!modelMap) return '';
+    const name = modelKey(d['모델명']);
+    const hit = name && modelMap.find(([k]) => name.includes(k));
+    if (hit) return hit[1];
+    if (name && !modelMissed.has(name)) {
+      modelMissed.add(name);
+      console.info('기종 이미지 없음(기본 그림 사용):', modelOf(d));
+    }
+    return '';
+  }
+  function picture(d) {
+    const file = modelImage(d);
+    return file ? `<img class="yd-model" src="assets/models/${file}" alt="" width="400" height="400" loading="lazy" decoding="async">` : phone(d);
+  }
   function details() {
     const d = records[picked];
     if (!d) {
@@ -131,7 +160,7 @@
     const disabled = dataSyncingFromCache ? 'disabled title="최신 재고 확인 후 사용 가능"' : '';
     side.innerHTML = `<div class="yd-top"><h2>기기 상세</h2><span>재고중</span></div>
       <div class="yd-body">
-        <div class="yd-device"><div>${phone(d)}</div><div><div>${html(d['브랜드'])}</div>
+        <div class="yd-device"><div>${picture(d)}</div><div><div>${html(d['브랜드'])}</div>
           <h3>${html(modelOf(d))}</h3><div>${spec}</div></div></div>
         <div class="yd-buy">매입가<strong>${money(d['매입가'])}</strong></div>
         <dl>
@@ -145,6 +174,8 @@
       </div>
       <div class="yd-actions"><button data-act="edit" ${disabled}>${icon('edit',18)}정보 수정</button>
         <button data-act="sell" class="yd-primary" ${disabled}>판매 처리 ${icon('go',19)}</button></div>`;
+    const img = side.querySelector('img.yd-model');
+    if (img) img.addEventListener('error', () => { if (img.isConnected) img.outerHTML = phone(d); }, {once:true});
     side.querySelector('.yd-body').scrollTop = 0;
   }
 
@@ -345,7 +376,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'stock-desktop.css?v=20261228-1';
+  css.href = 'stock-desktop.css?v=20261228-2';
   css.onload = () => {
     ready = true;
     mq.addEventListener('change', applyLayout);
