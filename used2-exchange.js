@@ -156,7 +156,21 @@
     const day = String(t.return_date || '').slice(5, 10);
     return '<div class="sale-row ex-one"' + click + '><div class="sale-row-main"><div class="sale-row-model">' + (day ? '<span class="ex-day">' + escapeHtml(day) + '</span>' : '') + escapeHtml(title) + '</div><div class="sale-row-price ex-' + cls(val) + '">' + sh(val) + (nw ? '<span class="ex-chev">›</span>' : '') + '</div></div></div>';
   }
+  // 12-28 종훈 "셋 다 고쳐 줘"(뮤즈 #573): 따로 보기 '교환'일 때 위 요약 3칸에 쓸 숫자. 교환 목록이 다시 그려질 때마다 알려 줌
+  function exSummary(start, end) {
+    const D = window.__USED2 && window.__USED2.data ? window.__USED2.data() : null;
+    if (!D) return null;
+    const rows = (D.returns || []).filter(r => r.kind === '교환' && String(r.return_date || '').slice(0, 10) >= start && String(r.return_date || '').slice(0, 10) <= end);
+    const byId = {}; (D.items || []).forEach(x => { byId[String(x['관리번호']).toUpperCase()] = x; });
+    let rec = 0, net = 0, ok = true;
+    rows.forEach(r => { rec += Number(r.recovered || 0); const inf = exReq && exReq.get(String(r.request_id || '')); const nw = inf && byId[String(inf.new_manage_id || '').toUpperCase()]; if (!nw) { ok = false; return; } net += Number(inf.new_price || 0) - num(nw['매입가']) - Number(r.recovered || 0); });
+    return { count: rows.length, recovered: rec, net, ok };
+  }
   function renderExchanges() {
+    renderExchangesInner();
+    try { if (window.__USED2_VIEWS && window.__USED2_VIEWS.onExchanges) window.__USED2_VIEWS.onExchanges(); } catch (e) {}
+  }
+  function renderExchangesInner() {
     const head = document.getElementById('exchange-section-head'), list = document.getElementById('list-exchange');
     if (!head || !list) return;
     const p = exPeriod();
@@ -180,5 +194,5 @@
     if (c && ok) { tot = Number(tot) || 0; c.innerHTML = rows.length + '건 · <span class="ex-' + (tot > 0 ? 'pos' : tot < 0 ? 'neg' : 'zero') + '">' + (tot > 0 ? '+' : '') + (Math.abs(tot) >= 10000 ? fmtShort(tot) : tot.toLocaleString('ko-KR') + '원') + '</span>'; }
   }
   window.ysRenderExchanges = renderExchanges;
-  window.__USED2_EXCHANGE = { openExchange, renderExchanges };
+  window.__USED2_EXCHANGE = { openExchange, renderExchanges, summary: exSummary };
 })();
