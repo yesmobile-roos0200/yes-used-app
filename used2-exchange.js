@@ -150,11 +150,11 @@
     const m = x => (x && x['모델명']) || '';
     // 12-25 종훈: 원래 판 폰 → 새로 바꿔 간 폰 순서
     const title = (m(ret) || String(t.manage_id || '')) + ' → ' + (nw ? m(nw) : (info ? '새 폰' : (exReqFail ? '새 폰 확인 못 함' : '새 폰 불러오는 중')));
-    const val = net === null ? -rec : net;
+    const val = net === null ? null : net; // 12-28 3차: 새 폰 정보 오기 전엔 금액 '-' (환수만 잠깐 보이던 것)
     const click = nw ? ' onclick="openDetail(\'' + encodeItem(nw) + '\')"' : '';
     // 12-25 뮤즈 #518: 교환일(MM-DD) 앞에, 누르면 상세라는 › 뒤에
     const day = String(t.return_date || '').slice(5, 10);
-    return '<div class="sale-row ex-one"' + click + '><div class="sale-row-main"><div class="sale-row-model">' + (day ? '<span class="ex-day">' + escapeHtml(day) + '</span>' : '') + escapeHtml(title) + '</div><div class="sale-row-price ex-' + cls(val) + '">' + sh(val) + (nw ? '<span class="ex-chev">›</span>' : '') + '</div></div></div>';
+    return '<div class="sale-row ex-one"' + click + '><div class="sale-row-main"><div class="sale-row-model">' + (day ? '<span class="ex-day">' + escapeHtml(day) + '</span>' : '') + escapeHtml(title) + '</div><div class="sale-row-price ex-' + (val === null ? 'zero' : cls(val)) + '">' + (val === null ? '-' : sh(val)) + (nw ? '<span class="ex-chev">›</span>' : '') + '</div></div></div>';
   }
   // 12-28 종훈 "셋 다 고쳐 줘"(뮤즈 #573): 따로 보기 '교환'일 때 위 요약 3칸에 쓸 숫자. 교환 목록이 다시 그려질 때마다 알려 줌
   function exSummary(start, end) {
