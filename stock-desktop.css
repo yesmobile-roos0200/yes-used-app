@@ -1,0 +1,288 @@
+/* PC-only presentation. The phone viewport and touch controls keep their existing rules. */
+html.ys-wide {
+  --yd-navy:#112744; --yd-ink:#182d49; --yd-gray:#596e85; --yd-accent:#ff7829;
+  --yd-edge:#dbe3ec; --yd-line:#e6ebf1; --yd-bg:#f4f6f9; --yd-pad:clamp(20px,2.72vw,52px);
+  --yd-max:1740px; --yd-gap:clamp(15px,1.48vw,26px);
+}
+html.ys-wide body #app {background:var(--yd-bg)!important; width:100%!important; max-width:none!important}
+html.ys-wide body #app>.app-header,html.ys-wide body #app>.tab-bar,html.ys-wide body #app>.fab {display:none!important}
+html.ys-wide #app>.app-content,html.ys-wide .yd-inner {
+  width:100%!important; max-width:var(--yd-max)!important; margin:0 auto!important;
+  padding:0 var(--yd-pad)!important;
+}
+html.ys-wide #app>.app-content {padding-bottom:var(--yd-gap)!important; background:transparent!important}
+html.ys-wide #app>.app-content:has(>#screen-stock.active) {display:flex!important;flex-direction:column}
+html.ys-wide #app #screen-stock.active {display:flex!important;flex-direction:column;min-height:0;flex:1 0 auto;padding:0!important;animation:none}
+html.ys-wide #app #screen-stock.yd-ready.active {flex:1 1 0;min-height:390px;overflow:hidden!important}
+html.ys-wide #screen-stock>.sc-panel,
+html.ys-wide #screen-stock.yd-ready>#list-stock,
+html.ys-wide #screen-stock:not(.yd-ready)>#yd-stock {display:none!important}
+html.ys-wide #stock-retry,html.ys-wide #sync-notice,html.ys-wide #ys-pending {flex:none;font-size:15px!important}
+html.ys-wide #list-stock .loading-screen {zoom:.55}
+html.ys-wide #ys-pending {margin:0 0 12px;padding:8px 14px}
+html.ys-wide #ys-pending button {padding:5px 12px}
+#yd-header[hidden],#yd-stock[hidden],#yd-header [hidden],#yd-stock [hidden] {display:none!important}
+:is(#yd-header,#yd-stock) {
+  font:500 15px/1.45 'Noto Sans KR','Malgun Gothic',sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:var(--yd-ink);text-align:left
+}
+:is(#yd-header,#yd-stock) :is(button,select,input) {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  font:inherit;color:inherit;letter-spacing:inherit;background:none;border:none;border-radius:8px;
+}
+:is(#yd-header,#yd-stock) button {white-space:nowrap}
+:is(#yd-header,#yd-stock) :is(button,select):hover {background:#f1f5f9;color:var(--yd-navy)}
+:is(#yd-header,#yd-stock) :focus-visible {outline:2px solid #4178a5;outline-offset:1px}
+:is(#yd-header,#yd-stock) svg {flex:none;vertical-align:middle}
+:is(#yd-header,#yd-stock) button.yd-primary {
+  background:var(--yd-navy);color:white;border:0;border-radius:10px;gap:10px;font-size:16px;font-weight:700
+}
+:is(#yd-header,#yd-stock) .yd-primary svg {color:#ffac72;stroke-width:2.4}
+:is(#yd-header,#yd-stock) button.yd-primary:hover {background:#213e65}
+#yd-header {flex:none}
+.yd-band {background:white;border-bottom:1px solid #e4e9f0}
+.yd-bar,.yd-utilities,.yd-heading,#yd-header nav {display:flex;align-items:center}
+.yd-bar {height:clamp(62px,8.3vh,78px)}
+#yd-logo img {width:clamp(140px,11.5vw,175px);display:block}
+#yd-header #yd-logo:hover {background:transparent}
+#yd-header nav {height:100%;margin-left:clamp(14px,2.3vw,40px);gap:clamp(8px,2.2vw,38px)}
+#yd-header nav::before {content:'';height:27px;border-left:1px solid var(--yd-line)}
+#yd-header nav button {position:relative;gap:9px;font-size:17px;padding:0 12px;color:var(--yd-gray);height:100%;border-radius:0}
+#yd-header nav button:hover {background:#f8fafc}
+#yd-header nav button[aria-current] {color:var(--yd-navy);font-weight:750}
+#yd-header nav button[aria-current]::after {position:absolute;content:'';bottom:-1px;width:100%;height:4px;background:var(--yd-accent);border-radius:2px}
+.yd-utilities {margin-left:auto;gap:12px}
+#yd-header .yd-utilities button {font-size:14px;height:36px;padding:0 10px;border:1px solid var(--yd-edge)}
+#yd-header #yd-time,#yd-header #yd-refresh {color:var(--yd-gray);border:none}
+#yd-time::before {content:'';width:6px;height:6px;background:var(--yd-accent);border-radius:50%}
+.yd-heading {justify-content:space-between;height:clamp(68px,9.2vh,94px)}
+.yd-heading h1 {display:flex;align-items:center;gap:12px;color:var(--yd-navy);font-size:25px;letter-spacing:-.045em}
+.yd-heading h1::before {content:'';width:5px;height:1em;background:var(--yd-accent);border-radius:5px}
+#yd-new {height:43px;padding:0 20px}
+#yd-stock {flex:1;min-height:0;display:grid;gap:var(--yd-gap);grid-template-rows:auto minmax(0,1fr)}
+.yd-card {background:white;border:1px solid #e1e7ef;border-radius:16px;box-shadow:0 2px 2px #11274405;overflow:hidden}
+.yd-kpis {display:grid;grid-template-columns:1.08fr 1.2fr .92fr;align-items:center;min-height:clamp(84px,11vh,108px)}
+#yd-stock .yd-kpis>:is(div,button) {display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:clamp(12px,1.2vw,21px);padding:0 clamp(18px,2vw,35px);min-width:0;white-space:nowrap;border-radius:0}
+#yd-stock .yd-kpis>:not(:first-child) {border-left:1px solid var(--yd-line)}
+.yd-kpis i {display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:14px;color:#395e8c;background:#edf3fa}
+.yd-kpis>div:nth-child(2) i {background:#fff2e7;color:#bc5d24}
+.yd-kpis #yd-month i {background:#e7f6f1;color:#21745b}
+#yd-stock .yd-kpis span,#yd-stock #yd-privacy {display:inline-flex;align-items:center;color:var(--yd-gray);font-size:15px;font-weight:550;gap:5px}
+#yd-stock #yd-privacy {gap:8px}
+#yd-privacy[aria-pressed=true] svg {opacity:.45}
+.yd-kpis strong,.yd-buy strong {font-size:clamp(22px,2vw,30px);color:var(--yd-navy);letter-spacing:-.036em;line-height:1.32}
+.yd-kpis small {font-size:14px;white-space:pre;color:var(--yd-gray);margin-left:clamp(14px,1.35vw,24px)}
+.yd-work {display:grid;gap:var(--yd-gap);grid-template-columns:minmax(0,1fr) clamp(323px,26vw,426px);grid-template-rows:minmax(0,1fr);min-height:0}
+.yd-main {min-width:0;display:flex;flex-direction:column}
+.yd-tools,.yd-tools label,.yd-filters {display:flex;align-items:center}
+.yd-tools {padding:clamp(13px,2vh,20px) clamp(14px,1.4vw,22px);gap:clamp(14px,1.5vw,30px);flex:none}
+.yd-tools label {flex:1;gap:10px;color:#65788e;min-width:0;height:43px;padding:0 13px;border:1px solid #d9e1eb;border-radius:9px;background:#fafbfd}
+.yd-tools label:focus-within {border-color:#ed944b;box-shadow:0 0 0 2px #ff782914}
+#yd-stock #yd-query {flex:1;width:0;min-width:0;height:100%;cursor:text;color:var(--yd-ink);outline:none}
+#yd-query::placeholder {color:#66798e}
+.yd-tools kbd {display:grid;place-items:center;width:23px;height:23px;background:white;border:1px solid var(--yd-edge);border-radius:5px}
+.yd-filters {gap:7px}
+#yd-stock .yd-filters button,#yd-stock #yd-order {height:40px;font-weight:550;border:1px solid var(--yd-edge);padding:0 clamp(11px,1.12vw,20px);color:var(--yd-gray)}
+#yd-stock .yd-filters button[aria-pressed=true] {background:#fff7ef;border-color:#ff914a;box-shadow:inset 0 0 0 .5px #ff914a;color:#99440e;font-weight:700}
+.yd-sort {position:relative;padding-left:clamp(14px,1.5vw,30px)}
+.yd-sort::before {position:absolute;content:'';left:0;top:8px;bottom:8px;border-left:1px solid var(--yd-line)}
+#yd-stock #yd-order {appearance:none;-webkit-appearance:none;padding-right:37px;color:var(--yd-ink)}
+.yd-sort svg {position:absolute;right:12px;top:12px;pointer-events:none}
+#yd-scroll,.yd-body {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ccd5df transparent}
+#yd-scroll {flex:1;scroll-padding-top:44px}
+#yd-stock table {table-layout:fixed;width:100%;border-spacing:0;white-space:nowrap;border-collapse:separate;font-size:15px}
+#yd-stock :is(th,td) {text-overflow:ellipsis;overflow:hidden;text-align:left;padding:0 6px;border-bottom:1px solid var(--yd-line);vertical-align:middle}
+#yd-stock th {position:sticky;top:0;z-index:1;background:#f6f8fa;color:var(--yd-gray);height:42px;font-size:14px;font-weight:600;border-top:1px solid var(--yd-line)}
+#yd-stock th button {height:36px;gap:3px}
+#yd-stock th[aria-sort=none] svg {opacity:.28}
+#yd-stock th[aria-sort=ascending] svg {transform:rotate(180deg)}
+#yd-stock td {height:49px}
+#yd-stock :is(td,th):first-child {padding-left:clamp(14px,1.6vw,26px);width:12%;color:var(--yd-gray)}
+#yd-stock :is(td,th):nth-child(3) {width:10%;text-align:center}
+#yd-stock :is(td,th):nth-child(4) {width:13%}
+#yd-stock :is(td,th):nth-child(5) {width:7%;text-align:center}
+#yd-stock :is(td,th):nth-child(6) {width:14%;text-align:right}
+#yd-stock :is(td,th):nth-child(7) {width:12%;text-align:center}
+#yd-stock :is(td,th):nth-child(8) {width:10%;position:relative;text-align:center;padding-right:24px}
+#yd-stock th:nth-child(8) {position:sticky}
+#yd-stock td:nth-child(8) svg {position:absolute;right:6px;top:calc(50% - 8px);color:#dc6d25}
+#yd-stock td:nth-child(6),#yd-stock td button {color:var(--yd-navy);font-size:16px;font-weight:650}
+#yd-stock td button {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:transparent;padding:5px 0}
+#yd-stock td i {width:12px;height:12px;border-radius:50%;border:1px solid #1229471a;margin-right:8px;display:inline-block;vertical-align:0}
+#yd-stock tbody tr {cursor:pointer;scroll-margin-top:2px}
+#yd-stock tbody tr:hover {background:#f5f8fc}
+#yd-stock tbody tr.yd-current {background:#fff6eb}
+#yd-stock tbody .yd-current td:first-child {color:#9b4610;font-weight:700;box-shadow:inset 4px 0 var(--yd-accent)}
+#yd-stock td:nth-child(n+7) {color:var(--yd-gray)}
+.yd-grade {background:#eef2f6;display:inline-block;font-size:14px;line-height:25px;min-width:30px;padding:0 4px;border-radius:6px;color:#546579;font-weight:700}
+.yd-g-S {background:#f2effb;color:#634995}
+.yd-g-A {background:#e8f5ef;color:#1b6a52}
+.yd-age.orange::before {content:'';display:inline-block;width:6px;height:6px;background:#ec8a31;vertical-align:2px;border-radius:50%;margin-right:4px}
+.yd-age.sand {background:#f5eee1;color:#735838;border-radius:5px;padding:1px 4px}
+.yd-msg {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--yd-gray);height:80%;padding:22px;text-align:center}
+#yd-stock .yd-msg button {padding:7px 15px;border:1px solid var(--yd-edge)}
+#yd-side {display:flex;flex-direction:column;min-width:0;--inset:clamp(16px,1.7vw,26px)}
+.yd-top,.yd-device,.yd-buy,.yd-actions,.yd-memo>div {display:flex;align-items:center}
+.yd-top,.yd-buy {justify-content:space-between;border-bottom:1px solid var(--yd-line);flex:none}
+.yd-top {margin:0 var(--inset);min-height:clamp(53px,7.7vh,74px)}
+.yd-top h2 {font-size:19px;color:var(--yd-navy)}
+.yd-top span {font-size:14px;color:#12624e;background:#e9f7f2;border-radius:20px;padding:5px 13px;font-weight:650}
+.yd-top span::before {display:inline-block;content:'';background:#21836a;width:7px;height:7px;border-radius:50%;margin:0 7px 2px 0}
+.yd-body {flex:1;padding:0 var(--inset);color:var(--yd-gray);overflow-wrap:anywhere}
+.yd-device {padding-top:clamp(12px,2.3vh,24px);gap:16px}
+.yd-device>div:first-child {width:25%;flex:none;display:grid;place-items:center;border-radius:14px;background:#f3f5f7;padding:8px 0}
+.yd-phone {height:clamp(54px,9.6vh,94px);max-width:100%}
+.yd-device h3 {margin:6px 0;font-size:clamp(18px,1.42vw,22px);font-weight:750;color:var(--yd-navy);line-height:1.38}
+.yd-buy {padding:clamp(12px,2vh,22px) 0}
+.yd-buy strong {font-size:clamp(22px,1.7vw,26px)}
+#yd-stock dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(7px,1.3vh,14px) 16px;align-items:center;margin:clamp(12px,2vh,22px) 0}
+#yd-stock dd {text-align:right;color:var(--yd-ink);font-weight:600;font-size:16px}
+#yd-stock button[data-act=copy] {white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:100%;font-size:15px}
+#yd-stock button[data-act=copy] svg {color:var(--yd-gray)}
+.yd-memo {margin-bottom:6px;padding:13px 16px;background:#f4f7fa;border-radius:10px}
+.yd-memo>div {color:var(--yd-gray);font-size:14px;gap:6px;font-weight:600}
+.yd-memo p {white-space:pre-wrap;margin-top:5px;font-size:16px;color:var(--yd-ink)}
+#yd-stock button[data-act=full] {width:100%;justify-content:space-between;color:var(--yd-gray);font-size:14px;padding:7px 3px}
+.yd-actions {padding:13px var(--inset) 18px;gap:10px;flex:none}
+#yd-stock .yd-actions button {height:46px;font-weight:650;font-size:16px;flex:1;border-radius:10px}
+#yd-stock .yd-actions button:first-child {border:1px solid #d2dbe6}
+#yd-stock .yd-actions .yd-primary {flex:1.36}
+#yd-stock .yd-actions button:disabled {opacity:.55;cursor:wait}
+#yd-stock .yd-device>div:last-child {min-width:0}
+
+/* The other tabs and transactional sheets are built on a 980-unit phone canvas.
+   Scale only their legacy controls, and arrange wide reports in columns. */
+html.ys-wide #app .screen.active:not(#screen-stock) {
+  zoom:.5; max-width:2660px!important; margin:0 auto!important; padding:0 0 30px!important;
+}
+html.ys-wide #app #screen-sold.active {max-width:2370px!important}
+html.ys-wide #app #screen-sold .profit-top {padding-right:0!important}
+html.ys-wide #app #screen-sold .search-wrap {max-width:none!important}
+html.ys-wide #app #screen-sold #list-cash-income::after {display:none}
+html.ys-wide #app #screen-profit #profit-panel-month.active {
+  display:grid!important;grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:auto auto 1fr;column-gap:38px;align-items:start
+}
+html.ys-wide #stats-profit-month {grid-column:1/-1}
+html.ys-wide #profit-summary-month {grid-column:1;grid-row:3}
+html.ys-wide #list-profit-sales {grid-column:2;grid-row:3}
+html.ys-wide #app .u2v .u2-title {margin-top:26px}
+html.ys-wide #app .u2v .u2-title:first-child {margin-top:0}
+html.ys-wide #app .u2v .u2-card,html.ys-wide #app .u2v .u2-kpi {box-shadow:none}
+html.ys-wide body :is(#modal-add,#modal-cash,#modal-detail,#modal-admin).modal-overlay {
+  align-items:center!important;justify-content:center!important;padding:0!important
+}
+html.ys-wide body :is(#modal-add,#modal-cash,#modal-detail,#modal-admin).modal-overlay .modal-sheet {
+  zoom:.5;width:min(1220px,188vw)!important;max-width:188vw!important;
+  height:auto!important;max-height:184vh!important;max-height:184dvh!important;
+  overflow:auto!important;border-radius:34px!important;margin:0!important
+}
+html.ys-wide body #modal-admin.modal-overlay .modal-sheet {width:min(1760px,188vw)!important}
+html.ys-wide body #modal-detail.modal-overlay .modal-title {font-size:42px!important;overflow-wrap:anywhere}
+html.ys-wide body .modal-sheet button,html.ys-wide #app .screen button,html.ys-wide body .yp-choice-panel button {cursor:pointer}
+html.ys-wide body #yp-choice-picker .yp-choice-panel {zoom:.55;max-height:160dvh!important;width:820px!important;max-width:164vw!important}
+html.ys-wide body #toast,html.ys-wide body #operation-lock .operation-card {zoom:.56}
+html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
+@media(min-width:1110px) {
+  html.ys-wide #app :is(#screen-all,#screen-stats)>.u2v {column-count:2;column-gap:42px}
+  html.ys-wide #app .u2v>.u2-title {break-after:avoid}
+  html.ys-wide #app .u2v>div {break-inside:avoid}
+}
+@media(max-width:1370px) {
+  .yd-kpis {grid-template-columns:1.05fr 1.18fr .85fr}
+  .yd-kpis small {font-size:13px}
+  .yd-kpis i {width:40px;height:40px}
+  #yd-stock .yd-kpis>:is(div,button) {gap:12px;padding:0 18px}
+  #yd-stock .yd-filters button {padding:0 12px}
+  .yd-tools {gap:12px;padding-inline:14px}
+  .yd-sort {padding-left:0}
+  .yd-sort::before,.yd-tools kbd {display:none}
+  #yd-stock table,#yd-stock th {font-size:14px}
+  #yd-stock td:nth-child(6),#yd-stock td button {font-size:15px}
+  #yd-stock :is(td,th):first-child {width:11%;padding-left:14px}
+  #yd-stock :is(td,th):nth-child(8) {padding-right:16px}
+  #yd-stock td:nth-child(8) svg {right:1px;width:14px}
+}
+@media(max-width:1210px) {
+  #yd-header nav {gap:12px;margin-left:14px}
+  #yd-header nav button {padding:0 9px;font-size:16px}
+  .yd-kpis {grid-template-columns:1fr 1.12fr .88fr}
+  .yd-kpis small {display:block;margin:1px 0 0}
+  .yd-kpis strong {font-size:22px}
+  .yd-kpis {min-height:92px}
+  .yd-work {grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+  .yd-tools {gap:8px;padding:12px}
+  .yd-filters {gap:4px}
+  #yd-stock .yd-filters button,#yd-stock #yd-order {font-size:14px;padding-left:9px;padding-right:9px}
+  #yd-stock #yd-order {padding-right:28px}
+  .yd-sort svg {right:7px}
+  #yd-stock :is(td,th):nth-child(4) {width:11%}
+  #yd-stock :is(td,th):nth-child(6) {width:16%}
+  #yd-stock :is(td,th):nth-child(7) {width:13%}
+  #yd-stock td i {display:none}
+  #yd-stock :is(td,th):nth-child(8) {padding-right:6px}
+  #yd-stock td:nth-child(8) svg {display:none}
+  #yd-stock td,#yd-stock th {padding-inline:4px}
+  .yd-device {gap:11px;font-size:14px}
+  #yd-stock .yd-actions button {font-size:15px}
+}
+@media(max-width:1080px) {
+  html.ys-wide {--yd-pad:16px}
+  #yd-header nav button {padding:0 8px}
+  .yd-utilities {gap:4px}
+  #yd-header #yd-time {font-size:12px}
+  #yd-stock :is(td,th):nth-child(7) {display:none}
+  #yd-stock :is(td,th):nth-child(4) {width:14%}
+  #yd-stock :is(td,th):nth-child(6) {width:18%}
+}
+@media(max-width:959px) {
+  #yd-header nav svg,#yd-header #yd-time,.yd-kpis i {display:none}
+  #yd-header nav {gap:8px}
+  .yd-work {grid-template-columns:minmax(0,1fr) 265px}
+  .yd-tools {display:grid;grid-template-columns:1fr auto}
+  .yd-tools label {grid-column:1/-1;height:35px}
+  #yd-stock .yd-filters button,#yd-stock #yd-order {height:34px}
+  .yd-sort svg {top:9px}
+  #yd-stock :is(td,th):is(:nth-child(4),:nth-child(5)) {display:none}
+  #yd-stock :is(td,th):first-child {width:17%}
+  #yd-stock :is(td,th):nth-child(3) {width:16%}
+  #yd-stock :is(td,th):nth-child(6) {width:23%}
+  #yd-stock :is(td,th):nth-child(8) {width:13%}
+  #yd-stock td button,#yd-stock td:nth-child(6) {font-size:14px}
+  #yd-side {--inset:13px}
+  .yd-device>div:first-child {display:none}
+  #yd-stock .yd-kpis>:is(div,button) {padding:0 14px}
+  .yd-kpis small {font-size:12px}
+  #yd-stock .yd-actions button {font-size:14px;gap:5px}
+}
+@media(max-height:820px) {
+  html.ys-wide {--yd-gap:14px}
+  .yd-bar {height:60px}
+  .yd-heading {height:61px}
+  .yd-heading h1 {font-size:22px}
+  #yd-header #yd-new {height:38px;font-size:15px}
+  .yd-kpis {min-height:76px}
+  .yd-kpis strong {font-size:22px}
+  .yd-top {min-height:48px}
+  .yd-tools {padding-block:10px}
+  #yd-stock td {height:44px}
+  .yd-device {padding-top:12px}
+  .yd-phone {height:58px}
+  .yd-device h3 {margin:3px 0;font-size:18px}
+  .yd-buy {padding:10px 0}
+  .yd-buy strong {font-size:22px}
+  #yd-stock dl {margin:12px 0;row-gap:6px}
+  .yd-memo {padding:9px 12px}
+  .yd-actions {padding-block:9px 12px}
+  #yd-stock .yd-actions button {height:41px}
+}
+@media(max-height:690px) {
+  .yd-kpis small {display:none}
+  .yd-kpis {min-height:62px}
+  .yd-top {min-height:43px}
+  .yd-device>div:first-child {display:none}
+  .yd-device>div:last-child {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}
+  .yd-device {font-size:13px}
+  .yd-body {font-size:14px}
+  #yd-stock dd {font-size:14px}
+}
