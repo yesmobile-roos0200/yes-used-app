@@ -126,7 +126,7 @@
       });
       evMap = m; evFail = 0;
     } catch (e) { console.warn('[views] 상태 기록 읽기 실패', e); evFail = Date.now(); }
-    finally { evBusy = false; evAt = Date.now(); if (soldView) { try { renderSold(); } catch (e) {} } }
+    finally { evBusy = false; evAt = Date.now(); if (soldView || window.ysSoldDesktop) { try { renderSold(); } catch (e) {} } }
   }
 
   function tag(kind) { return '<span class="ysv-tag' + (kind === '매입취소' ? ' is-cancel' : '') + '">' + escapeHtml(kind) + '</span>'; }
@@ -167,7 +167,7 @@
       if (!inRange(day)) return;
       const lines = [line(st + '일', ev ? ev : '기록 없음 · 입고일 기준'), line('입고일', String(x['입고일'] || '-'))];
       if (x['매입처']) lines.push(line('매입처', x['매입처']));
-      out.push({ day, kind: st, mid: x['관리번호'], item: x, amount: 0, amountText: '매입가 ' + fmt(x['매입가']), lines });
+      out.push({ day, noRecord: !ev, kind: st, mid: x['관리번호'], item: x, amount: 0, amountText: '매입가 ' + fmt(x['매입가']), lines });
     });
     const q = p.q;
     const list = q ? out.filter(r => { const d = r.item || {}; return [d['브랜드'], d['모델명'], d['색상'], d['용량'], r.mid].join(' ').toLowerCase().includes(q); }) : out;
@@ -218,5 +218,11 @@
   }
   addOptions();
   function retry() { evFail = 0; fetchEvents(); try { renderSold(); } catch (e) {} }
-  window.__USED2_VIEWS = { get: () => soldView, renderReturns, onExchanges: exchangeStats, retry };
+  // PC 판매 화면(sold-desktop.js)용: 지금 기간의 반품·매입취소 목록. 취소한 날 기록을 받기 전이면 rows = null (읽기만)
+  function current() {
+    if (!evMap && !evBusy && !evFail) fetchEvents();
+    else if (evMap && !evBusy && Date.now() - evAt > 60000) fetchEvents();
+    return { rows: evMap ? buildReturns(period()) : null, failed: !!evFail && !evBusy };
+  }
+  window.__USED2_VIEWS = { get: () => soldView, renderReturns, onExchanges: exchangeStats, retry, current };
 })();

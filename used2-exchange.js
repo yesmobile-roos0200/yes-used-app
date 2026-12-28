@@ -132,7 +132,7 @@
       (rows || []).forEach(r => { if (r && r.request_id && r.result) m.set(String(r.request_id) + ':ret', r.result); });
       exReq = m; exReqFail = 0;
     } catch (e) { console.warn('[exchange list] 교환 기록 읽기 실패', e); exReqFail = Date.now(); }
-    finally { exReqBusy = false; exReqAt = Date.now(); try { renderExchanges(); } catch (e) {} }
+    finally { exReqBusy = false; exReqAt = Date.now(); try { renderExchanges(); } catch (e) {} try { window.ysSoldDesktop?.refresh(); } catch (e) {} }
   }
   function exRow(t, info, byId) {
     const ret = byId[String(t.manage_id).toUpperCase()] || {};
@@ -193,6 +193,21 @@
     rows.forEach(r => { const inf = exReq && exReq.get(String(r.request_id || '')); const nw = inf && byId[String(inf.new_manage_id || '').toUpperCase()]; if (!nw) { ok = false; return; } tot += Number(inf.new_price || 0) - num(nw['매입가']) - Number(r.recovered || 0); });
     if (c && ok) { tot = Number(tot) || 0; c.innerHTML = rows.length + '건 · <span class="ex-' + (tot > 0 ? 'pos' : tot < 0 ? 'neg' : 'zero') + '">' + (tot > 0 ? '+' : '') + (Math.abs(tot) >= 10000 ? fmtShort(tot) : tot.toLocaleString('ko-KR') + '원') + '</span>'; }
   }
+  // PC 판매 화면(sold-desktop.js)용: 지금 기간의 교환 목록. 검색 중이면 전체 기간 (읽기만)
+  function currentRows() {
+    const p = exPeriod() || { start: '0000-00-00', end: '9999-99-99' };
+    const D = window.__USED2 && window.__USED2.data ? window.__USED2.data() : null;
+    if (!D) return null;
+    if (!exReq && !exReqBusy && Date.now() - exReqFail > 30000) exFetchReq();
+    const byId = {}; (D.items || []).forEach(x => { byId[String(x['관리번호']).toUpperCase()] = x; });
+    return (D.returns || []).filter(t => { const d = String(t.return_date || '').slice(0, 10); return t.kind === '교환' && d >= p.start && d <= p.end; })
+      .sort((a, b) => Number(b.id) - Number(a.id)).map(t => {
+        const info = exReq && exReq.get(String(t.request_id || '')), next = (info && byId[String(info.new_manage_id || '').toUpperCase()]) || null;
+        const recovered = Number(t.recovered || 0), newPrice = info ? Number(info.new_price || 0) : null, newMargin = next ? newPrice - num(next['매입가']) : null;
+        return { id: t.id, mid: t.manage_id, day: String(t.return_date || '').slice(0, 10), back: byId[String(t.manage_id).toUpperCase()] || null, next,
+          soldPrice: t.sold_price, buyPrice: t.buy_price, soldDate: t.orig_sold_date, diff: info ? Number(info.diff || 0) : null, newPrice, newMargin, recovered, net: newMargin === null ? null : newMargin - recovered };
+      });
+  }
   window.ysRenderExchanges = renderExchanges;
-  window.__USED2_EXCHANGE = { openExchange, renderExchanges, summary: exSummary };
+  window.__USED2_EXCHANGE = { openExchange, renderExchanges, summary: exSummary, current: currentRows };
 })();
