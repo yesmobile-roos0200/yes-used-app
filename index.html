@@ -4,6 +4,8 @@
 <head>
 <!-- 중고관리앱 새 앱(12/2 실사용 전환) : 화면은 지금 앱 index V44 그대로, 서버 호출만 슈퍼베이스로 연결 -->
 <!-- 12/18 속도: 두 파일은 화면 그리기를 막지 않게 defer(순서 그대로, 데이터 불러오기는 load 뒤라 영향 없음) -->
+<link rel="stylesheet" href="stock-motion.css?v=20261229-1">
+<script defer src="stock-motion.js?v=20261229-1"></script>
 <script defer src="server_v43.js?v=20261218-1"></script>
 <script defer src="used2-adapter.js?v=20261225-1"></script>
   <meta charset="UTF-8">
@@ -10981,7 +10983,12 @@ function renderStock(){
       <div><button onclick="ysQuick('month',true)"><span>이달판매 ›</span><b>${monthSold}대</b></button></div>
     `;
   }
-  if (window.ysStockDesktop?.render(data, totalCost, monthSold)) return;
+  const desktop=window.ysStockDesktop?.render(data, totalCost, monthSold);
+  try {
+    window.ysStockMotion?.({all:stockRows.length, sold:monthSold, filtered:!!q.trim() || stockFilter!=='all',
+      day:today(), desktop, syncing:dataSyncingFromCache});
+  } catch (err) { console.warn('재고 수량 변화 표시',err.name); }
+  if (desktop) return;
   const list = document.getElementById('list-stock');
   list.innerHTML = data.length ? `<div class="stock-list-native">${data.map(d => stockListRow(d)).join('')}</div>` : emptyState('0','조건에 맞는 재고가 없습니다');
 }
