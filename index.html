@@ -24,7 +24,7 @@
     style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
     document.head.appendChild(style);
     root.classList.add('ys-boot');
-    [['script','stock-desktop.js?v=20261229-6'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-4'],['style','sold-desktop.css?v=20261229-3']].forEach(function(f){
+    [['script','stock-desktop.js?v=20261229-7'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-5'],['style','sold-desktop.css?v=20261229-3']].forEach(function(f){
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
     });
     var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
@@ -9597,13 +9597,13 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
       <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-text">재고</span>
     </div>
-    <div class="tab-item" id="tab-buy" onclick="switchTab('buy')">
-      <span class="tab-icon" aria-hidden="true"></span>
-      <span class="tab-text">매입</span>
-    </div>
     <div class="tab-item" id="tab-sold" onclick="switchTab('sold')">
       <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-text">판매</span>
+    </div>
+    <div class="tab-item" id="tab-buy" onclick="switchTab('buy')">
+      <span class="tab-icon" aria-hidden="true"></span>
+      <span class="tab-text">매입</span>
     </div>
     <div class="tab-item" id="tab-profit" onclick="switchTab('profit')">
       <span class="tab-icon" aria-hidden="true"></span>
@@ -13900,7 +13900,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
     // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계 → 매입. 받기에 실패하면 한 번만 다시 받음
-    const files = ['stock-desktop.js?v=20261229-6', 'sold-desktop.js?v=20261229-4', 'report-desktop.js?v=20261229-4', 'buy-desktop.js?v=20261229-1'];
+    const files = ['stock-desktop.js?v=20261229-7', 'sold-desktop.js?v=20261229-5', 'report-desktop.js?v=20261229-4', 'buy-desktop.js?v=20261229-2'];
     (function add(i, again) {
       if (!files[i]) return;
       const script = document.createElement('script');

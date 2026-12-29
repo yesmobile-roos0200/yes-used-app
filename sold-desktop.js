@@ -42,7 +42,7 @@
       <section class="yd-card sd-main" aria-label="판매 목록">
         <div class="sd-tools">
           <div class="sd-tabs" role="group" aria-label="목록 종류">${tabs.map(([k,v])=>`<button type="button" data-tab="${k}">${v}<b></b><em></em></button>`).join('')}</div>
-          <label>${icon('search',20)}<input type="search" id="sd-query" aria-label="판매 검색" autocomplete="off" spellcheck="false" placeholder="전체 기간에서 모델명 검색"><kbd>/</kbd></label>
+          <label>${icon('search',20)}<input type="search" id="sd-query" aria-label="판매 검색" autocomplete="off" spellcheck="false" placeholder="전체 기간에서 모델명 검색"></label>
         </div>
         <div id="sd-scroll" tabindex="-1"><table><colgroup></colgroup><thead></thead><tbody></tbody></table><div id="sd-msg" class="sd-msg" role="status" hidden></div></div>
       </section>

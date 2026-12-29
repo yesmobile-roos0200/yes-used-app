@@ -6,7 +6,7 @@
   if (!mq || window.ysStockDesktop) return;
   const byId = id => document.getElementById(id);
   const html = escapeHtml;
-  const tabs = [['stock','재고'],['buy','매입'],['sold','판매'],['profit','손익'],['stats','통계'],['all','관리']];
+  const tabs = [['stock','재고'],['sold','판매'],['buy','매입'],['profit','손익'],['stats','통계'],['all','관리']];
   const filters = [['all','전체'],['samsung','삼성'],['apple','애플'],['long','60일 이상']];
   const sorts = [['date_desc','최근 입고순'],['date_asc','오래된순'],['price_asc','낮은가격순'],['price_desc','높은가격순']];
   const icons = {
@@ -52,7 +52,7 @@
   <div class="yd-work">
     <section class="yd-card yd-main" aria-label="재고 목록">
       <div class="yd-tools">
-        <label>${icon('search',21)}<input type="search" id="yd-query" aria-label="재고 검색" autocomplete="off" placeholder="모델명 · 브랜드 · 색상 · 관리번호 검색" spellcheck="false"><kbd>/</kbd></label>
+        <label>${icon('search',21)}<input type="search" id="yd-query" aria-label="재고 검색" autocomplete="off" placeholder="모델명 · 브랜드 · 색상 · 관리번호 검색" spellcheck="false"></label>
         <div class="yd-filters">${filters.map(([k,v])=>`<button data-filter="${k}">${v}</button>`).join('')}</div>
         <div class="yd-sort"><select id="yd-order" aria-label="재고 정렬">${sorts.map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>${icon('down',16)}</div>
       </div>

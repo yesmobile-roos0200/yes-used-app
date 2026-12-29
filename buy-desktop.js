@@ -27,7 +27,7 @@
     + '<div><i>'+icon('sold',26)+'</i><div><span id="bd-sold-label">판매금액</span><div><strong id="bd-sold">–</strong><small id="bd-gap"></small></div></div></div></section>'
     + '<div class="sd-work"><section class="yd-card sd-main" aria-label="매입 목록"><div class="sd-tools">'
     + '<div class="sd-tabs" role="group" aria-label="목록 종류"><button type="button" data-out="">매입<b></b></button><button type="button" data-out="1">취소·반품<b></b></button></div>'
-    + '<label>'+icon('search',20)+'<input type="search" id="bd-query" aria-label="모델명으로 지난 거래 찾기" autocomplete="off" spellcheck="false" placeholder="모델명 치면 지난 거래"><kbd>/</kbd></label></div>'
+    + '<label>'+icon('search',20)+'<input type="search" id="bd-query" aria-label="모델명으로 지난 거래 찾기" autocomplete="off" spellcheck="false" placeholder="모델명 치면 지난 거래"></label></div>'
     + '<div class="bd-src" role="group" aria-label="산 곳"></div><div class="bd-past" hidden></div>'
     + '<div id="bd-scroll" tabindex="-1"><table><thead></thead><tbody></tbody></table><div class="sd-msg" role="status" hidden></div></div></section>'
     + '<aside id="bd-side" class="yd-card" aria-label="선택한 기기 상세"></aside></div>';
