@@ -121,15 +121,16 @@
       <circle cx="${apple?28:25}" cy="${apple?10:22}" r="2.3" fill="#fff5da"/></svg>`;
   }
   /* #592 기종 대표 이미지: assets/models/models.json({키워드: 파일명}) 긴 키워드부터 부분일치.
-     용량·색상·상태 메모는 '_'·괄호 뒤로 떨어져 매칭에 안 끼고, 못 찾으면 기존 그림(phone)을 그대로 씀. */
+     용량·색상·상태 메모는 '_'·괄호 뒤로 떨어져 매칭에 안 끼고, 못 찾으면 기존 그림(phone)을 그대로 씀.
+     값이 빈 키워드(s21fe·아이폰17프로 등)는 비슷한 기종 사진이 잘못 붙지 않게 기본 그림으로 막는 표시. */
   const modelKey = s => value(s).toLowerCase().replace(/[\s-]+/g,'').replace(/[_()[\]{}\/,.·]+/g,'|');
   let modelMap = null;
   const modelMissed = new Set();
-  fetch('assets/models/models.json?v=20261229-1')
+  fetch('assets/models/models.json?v=20261229-2')
     .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP '+r.status)))
     .then(j => {
       modelMap = Object.entries(j).map(([k,f]) => [modelKey(k), String(f)])
-        .filter(([k,f]) => k && /^[a-z0-9-]+\.webp$/.test(f))
+        .filter(([k,f]) => k && (f === '' || /^[a-z0-9-]+\.webp$/.test(f)))
         .sort((a,b) => b[0].length - a[0].length);
       if (enabled() && records[picked]) details();
     })
