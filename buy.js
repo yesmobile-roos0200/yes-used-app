@@ -116,9 +116,9 @@
   // ── 폰 화면 ──
   const root = document.createElement('div');
   root.id = 'by';
-  root.innerHTML = '<label class="by-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input type="search" id="by-q" placeholder="모델명 치면 지난 거래" aria-label="모델명으로 지난 거래 찾기" autocomplete="off" spellcheck="false" enterkeyhint="search"></label><div id="by-body"></div>';
+  root.innerHTML = '<div id="by-top"></div><label class="by-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input type="search" id="by-q" placeholder="모델명 치면 지난 거래" aria-label="모델명으로 지난 거래 찾기" autocomplete="off" spellcheck="false" enterkeyhint="search"></label><div id="by-body"></div>';
   screen.append(root);
-  const input = byId('by-q'), box = byId('by-body');
+  const input = byId('by-q'), box = byId('by-body'), top = byId('by-top');
   let shownRows = [];
   const pos = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero';
   const chip = (act,value,label,count,on) => '<button type="button" data-act="'+act+'" data-v="'+html(value)+'" aria-pressed="'+!!on+'">'+html(label)+(count == null ? '' : ' <b>'+count+'</b>')+'</button>';
@@ -153,24 +153,29 @@
     const m = model(), now = ysMonth(), monthly = S.period === 'month';
     const rows = shownRows = m.rows.slice(0,S.limit), days = new Map();
     rows.forEach((r,i) => { if (!days.has(r.day)) days.set(r.day,[]); days.get(r.day).push(i); });
-    return '<div class="by-seg">'+PERIODS.map(([k,v]) => chip('period',k,v,null,S.period === k && (!monthly || +S.month === +now))).join('')+'</div>'
-      + (monthly ? '<div class="by-month"><button type="button" data-act="step" data-v="-1" aria-label="이전 달">‹</button><span>'+S.month.getFullYear()+'년 '+(S.month.getMonth()+1)+'월</span><button type="button" data-act="step" data-v="1" aria-label="다음 달"'+(+S.month >= +now ? ' disabled' : '')+'>›</button></div>' : '')
-      + '<div class="by-kpi"><div><span>매입</span><b>'+m.count+'대</b></div><div><span>매입금액</span><b>'+short(m.amount)+'</b></div><div><span>판매금액</span><b>'+short(m.soldAmount)+'</b></div></div>'
+    return '<div class="by-when"><div class="by-seg">'+PERIODS.map(([k,v]) => chip('period',k,v,null,S.period === k && (!monthly || +S.month === +now))).join('')+'</div>'
+      + (monthly ? '<div class="by-month"><button type="button" data-act="step" data-v="-1" aria-label="이전 달">‹</button><span>'+(S.month.getFullYear() === now.getFullYear() ? '' : S.month.getFullYear()+'년 ')+(S.month.getMonth()+1)+'월</span><button type="button" data-act="step" data-v="1" aria-label="다음 달"'+(+S.month >= +now ? ' disabled' : '')+'>›</button></div>' : '')+'</div>'
       + '<div class="by-src">'+[{name:'',count:m.count},...m.sources].filter(s => !s.name || s.count || S.src === s.name).map(s => '<button type="button" data-act="src" data-v="'+s.name+'" aria-pressed="'+(!S.out && S.src === s.name)+'">'+(s.name || '전체')+' <b>'+s.count+'</b></button>').join('')+'</div>'
       + '<div class="by-title"><span>'+(S.out ? '매입취소·반품' : (periodName()+' '+(S.src ? S.src+' ' : '')+'매입').trim())+'</span><small>'+m.rows.length+'건'+(S.src && !S.out ? ' · '+short(total(m.rows,'cost')) : '')+'</small>'+(m.outs.length || S.out ? '<button type="button" data-act="out">'+(S.out ? '매입 목록 보기' : '취소·반품 '+m.outs.length+'건')+'</button>' : '')+'</div>'
       + (S.out ? '<p class="by-compare">매입 합계에는 들어가지 않은 기기예요.</p>' : '')
       + (rows.length ? '<div class="by-list">'+[...days].map(([day,at]) => { const a = m.rows.filter(r => r.day === day); return '<div class="by-day"><b>'+(day ? md(day)+' '+'일월화수목금토'[new Date(day).getUTCDay()] : '입고일 없음')+'</b><span>'+a.length+'대 · '+money(total(a,'cost'))+'</span></div>'+at.map(i => buyRow(rows[i],i)).join(''); }).join('')+'</div>'+more(m.rows.length) : '<div class="by-empty">이 기간에는 내역이 없어요.</div>');
   }
+  // 재고처럼 맨 위 요약 카드. 검색 중에도 그대로 둬서 검색창이 움직이지 않게
+  function kpiHtml() {
+    const m = model();
+    return '<div class="by-kpi"><div><span>매입</span><b>'+m.count+'대</b></div><div><span>매입금액</span><b>'+short(m.amount)+'</b></div><div><span>판매금액</span><b>'+short(m.soldAmount)+'</b></div></div>';
+  }
   const isWide = () => document.documentElement.classList.contains('ys-wide') && screen.classList.contains('bd-ready');
   function phone() {
     if (!screen.classList.contains('active') || isWide()) return;
     if (input.value !== S.q) input.value = S.q;
+    top.innerHTML = loaded() ? kpiHtml() : '';
     box.innerHTML = !loaded() ? '<div class="by-empty">불러오는 중이에요.</div>'
       : (ysMasked ? '<button type="button" class="by-more" data-act="unmask">금액 숨김 중 · 눌러서 보기</button>' : '')+(S.q.trim() ? historyHtml() : listHtml());
   }
   input.addEventListener('input', () => { S.q = input.value; S.cap = ''; S.limit = 100; debouncedRender('buy',changed,180); });
   input.addEventListener('keydown', ev => { if (ev.key === 'Enter') input.blur(); });
-  box.addEventListener('click', ev => {
+  root.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b) return;
     const v = b.dataset.v, act = b.dataset.act;
@@ -231,7 +236,11 @@
     '#by .by-src{display:flex;grid-template-columns:none;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px}#by .by-src::-webkit-scrollbar{display:none}#by .by-src button{display:block;flex:none;height:76px;padding:0 24px;border:0;border-radius:18px;background:#f2f5f9;font-size:30px;font-weight:650;color:#41546d;white-space:nowrap}#by .by-src button b{font-size:30px;font-weight:650;color:#8a97a8}#by .by-src button[aria-pressed=true]{background:#fff;color:#142947;box-shadow:inset 0 0 0 3px #ff914a}#by .by-src button[aria-pressed=true] b{color:#142947}',
     '#by .by-title{margin:30px 2px 16px;font-size:42px;font-weight:950;color:#101828;letter-spacing:-1.2px}#by .by-title>span::before{content:"";display:inline-block;width:6px;height:27px;margin-right:14px;border-radius:4px;background:#ff761d;vertical-align:middle;position:relative;top:-3px}#by .by-title small{height:52px;display:inline-flex;align-items:center;padding:0 22px;border:1px solid #eef2f7;border-radius:999px;background:#fff;box-shadow:0 4px 12px rgba(16,24,40,.035);font-size:24px;font-weight:950;color:#4b5565;letter-spacing:0}',
     '#by .by-row i{color:#98a2b3}',
-    '#modal-add .by-hint{background:#f6f7f9;color:#586b84;font-weight:600}'
+    '#modal-add .by-hint{background:#f6f7f9;color:#586b84;font-weight:600}',
+    /* 12-29 배치 재고 기준: 요약 → 검색 → 기간·달 한 줄 → 산 곳 칩 → 목록 */
+    '#by #by-top .by-kpi{margin:0 0 23px;padding:30px 0}#by .by-find{margin:0 0 22px}',
+    '#by .by-when{display:flex;align-items:center;gap:14px;margin:0 0 16px}#by .by-when .by-seg{flex:1;gap:10px}#by .by-when .by-seg button{height:80px;font-size:30px}',
+    '#by .by-when .by-month{flex:none;margin:0;padding:0;gap:6px;background:none;border:0;box-shadow:none;font-size:32px;font-weight:850;color:#142947}#by .by-when .by-month span{min-width:84px;text-align:center}#app #by .by-when .by-month button{width:110px!important;height:80px!important;border-radius:19px!important;font-size:52px!important;box-shadow:none}'
   ].join('');
   document.head.append(css);
 })();
