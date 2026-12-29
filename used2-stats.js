@@ -71,9 +71,15 @@
   }
   const modelId = x => { const p = nameParts(x['모델명']); return p.base && p.base+(p.cap?' '+p.cap:''); };
   // 같은 기기를 다르게 적는 이름(모델번호). 합치지는 않고 '확인'으로만 알림
+  // 제조사 모델번호로 확실한 짝만. 통신사 이름으로만 나온 번호(A136·A156·A166)는 A13·A15·A16과 잇지 않음
+  const CODES = {A136:'와이드6',A156:'버디3',A166:'버디4',A202:'진2',M156:'와이드7',M446:'점프3',S908:'S22울트라',S911:'S23',S916:'S23플러스',
+    F731:'플립5',N981:'노트20',G977:'S105G',G160:'폴더2',Q520:'Q52'};
+  const NAMES = Object.fromEntries(Object.entries(CODES).map(([code,name]) => [name,code]));
   function otherNames(base) {
-    const pair = {'와이드6':'A136','A136':'와이드6','와이드7':'M156','M156':'와이드7'}[base], m = base.match(/^(A\d\d)[56]$/);
-    return [pair, m && m[1], ...(/^A\d\d$/.test(base) ? [base+'5',base+'6'] : [])].filter(Boolean);
+    const pair = CODES[base] || NAMES[base];
+    if (pair) return [pair];
+    const m = base.match(/^(A\d\d)[56]$/);
+    return m ? [m[1]] : /^A\d\d$/.test(base) ? [base+'5',base+'6'].filter(n => !CODES[n]) : [];
   }
   // 최근 30일에 판 모델마다 지금 재고와 비교(많이 판 순). done = 판매완료(반품 제외), stock = 재고중
   function restock(done, stock) {
@@ -297,5 +303,5 @@
     HIGH = r; if (STATS) STATS.highage = r; draft = null;
     return cfg();
   }
-  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv, getStats, getData, cfg, saveHigh, nameParts, modelId, restock, PRICE_OPTS, DAY_OPTS };
+  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv, getStats, getData, cfg, saveHigh, nameParts, modelId, otherNames, restock, PRICE_OPTS, DAY_OPTS };
 })();

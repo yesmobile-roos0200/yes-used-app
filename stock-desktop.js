@@ -6,11 +6,12 @@
   if (!mq || window.ysStockDesktop) return;
   const byId = id => document.getElementById(id);
   const html = escapeHtml;
-  const tabs = [['stock','재고'],['sold','판매'],['profit','손익'],['stats','통계'],['all','관리']];
+  const tabs = [['stock','재고'],['buy','매입'],['sold','판매'],['profit','손익'],['stats','통계'],['all','관리']];
   const filters = [['all','전체'],['samsung','삼성'],['apple','애플'],['long','60일 이상']];
   const sorts = [['date_desc','최근 입고순'],['date_asc','오래된순'],['price_asc','낮은가격순'],['price_desc','높은가격순']];
   const icons = {
     stock:'M3 7 12 2 21 7V17L12 22 3 17Z M3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5',
+    buy:'M12 3v11M7 9l5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4',
     sold:'M5 7h14l2 14H3L5 7ZM8 9V6a4 4 0 0 1 8 0v3',
     profit:'M3 18l7-7 4 4 7-9 M15 6h6v6',
     stats:'M4 20V10h3v10h-3zm7 0V4h3v16h-3zm7 0V13h3v7h-3z',
@@ -38,7 +39,7 @@
     <button id="yd-logo" aria-label="재고로 이동하고 새로고침"><img src="assets/yes-stock.svg" alt="YES STOCK"></button>
     <nav aria-label="주 메뉴">${tabs.map(([key,name])=>`<button data-tab="${key}">${icon(key,21)}${name}</button>`).join('')}</nav>
     <div class="yd-utilities">
-      <button id="yd-time" title="동기화 정보"></button>
+      <button id="yd-time" title="불러오기 상태" hidden></button>
       <button id="yd-refresh" title="새로고침" aria-label="새로고침">${icon('reload',21)}</button>
       <button id="yd-admin">관리자</button>
     </div></div></div>
@@ -305,6 +306,7 @@
       + '<div class="yd-same" hidden></div>'
       + field('브랜드',chips('brand',['삼성','애플','LG','기타']))
       + priceField('매입가')
+      + '<div class="yd-same yd-past" hidden></div>'
       + field('매입처',chips('supplier',['매장','고객폰','업자','당근','세티즌','기타'],'매장'),'three')
       + '<details class="yd-more"><summary>더 입력 <span></span></summary><div>'
       + field('용량','<select name="capacity">'+options(['','64GB','128GB','256GB','512GB','1TB'])+'</select>')
@@ -330,6 +332,12 @@
     const same = key ? allData.filter(d => d['판매상태']==='재고중' && modelName(d['모델명'])===key) : [];
     box.hidden = !same.length;
     box.innerHTML = '<b>같은 모델 재고 '+same.length+'대</b>'+same.slice(0,3).map(d => '<div><span>'+html([modelOf(d),...specOf(d)].join(' '))+'</span><span>'+money(d['매입가'])+'</span></div>').join('')+(same.length>3?'<div>외 '+(same.length-3)+'대</div>':'');
+  }
+  // 매입가 옆 한 줄: 같은 모델을 얼마에 사서 얼마에 팔았는지(buy.js, 실제 기록만)
+  function pastDeals() {
+    const box = formEl.querySelector('.yd-past');
+    box.textContent = window.ysBuy?.hint(f('model').value,f('capacity').value,false) || '';
+    box.hidden = !box.textContent;
   }
   async function saveAdd(again) {
     const v = readForm();
@@ -443,6 +451,7 @@
     formEl.querySelector('.yd-money output').textContent = readWon(num(f('price').value));
     if (form.type === 'sell') return drawTarget();
     sameModel();
+    pastDeals();
     moreSummary();
     if (form.waiting && !form.saving && allData.some(d => idOf(d)===form.waiting)) {
       // 그 사이 다른 내용을 적었으면 지우지 않고 알리기만 함
@@ -607,16 +616,18 @@
     if (key !== activeTab) {
       activeTab = key;
       app.querySelector('.app-content').scrollTop = 0;
-      header.querySelector('h1').textContent = key==='stock'?'재고 관리':key==='sold'?'판매 내역':name;
+      header.querySelector('h1').textContent = key==='stock'?'재고 관리':key==='sold'?'판매 내역':key==='buy'?'매입 내역':name;
       for(const b of header.querySelectorAll('[data-tab]')) {
         if (b.dataset.tab === key) b.setAttribute('aria-current','page');
         else b.removeAttribute('aria-current');
       }
       const add = byId('yd-new');
-      add.hidden = key!=='stock' && key!=='sold';
+      add.hidden = !['stock','buy','sold'].includes(key);
       add.innerHTML = icon('plus',21) + (key==='sold'?'현금성수익 등록':'입고 등록');
     }
+    // 평소에는 비어 있고, 불러오기에 실패했을 때만 보임
     show('yd-time',byId('header-data-date-text').textContent);
+    byId('yd-time').hidden = !byId('yd-time').textContent;
   }
   const observer = new MutationObserver(updateChrome);
   for (const [key] of tabs) observer.observe(byId('screen-'+key), {attributes:true,attributeFilter:['class']});
@@ -651,7 +662,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'stock-desktop.css?v=20261229-5';
+  css.href = 'stock-desktop.css?v=20261229-6';
   css.onload = () => {
     ready = true;
     mq.addEventListener('change', applyLayout);

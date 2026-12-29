@@ -24,7 +24,7 @@
     style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
     document.head.appendChild(style);
     root.classList.add('ys-boot');
-    [['script','stock-desktop.js?v=20261229-5'],['style','stock-desktop.css?v=20261229-5'],['script','sold-desktop.js?v=20261229-3'],['style','sold-desktop.css?v=20261229-2']].forEach(function(f){
+    [['script','stock-desktop.js?v=20261229-6'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-4'],['style','sold-desktop.css?v=20261229-3']].forEach(function(f){
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
     });
     var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
@@ -9429,9 +9429,10 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
     <div class="header-row">
       <div class="brand-box">
                 <div class="brand-title"><img class="ys-wordmark" src="assets/yes-stock.svg" alt="YES STOCK" width="1408" height="271"></div>
-        <div class="header-data-date" id="header-data-date" aria-label="데이터 업데이트 일자"><span class="header-data-dot" aria-hidden="true"></span><span id="header-data-date-text">동기화 중</span></div>
+        <div class="header-data-date" id="header-data-date" aria-label="재고 불러오기 상태" hidden><span id="header-data-date-text"></span></div>
       </div>
       <div class="header-actions">
+        <button class="backup-btn" id="ys-manage" onclick="switchTab('all')">관리</button>
         <button class="backup-btn" onclick="openAdminModal()" aria-label="관리자">관리자</button>
         <button class="refresh-btn" onclick="loadData()" aria-label="새로고침">↻</button>
       </div>
@@ -9487,6 +9488,8 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
       </div>
       <div id="list-stock"></div>
     </div>
+
+    <div class="screen" id="screen-buy"></div>
 
     <div class="screen" id="screen-sold">
       <div id="ys-period"><button data-p="today" onclick="ysQuick(this.dataset.p)">오늘</button><button data-p="week" onclick="ysQuick(this.dataset.p)">이번 주</button><button data-p="month" onclick="ysQuick(this.dataset.p)">이번 달</button><button data-p="all" onclick="ysQuick(this.dataset.p)">전체</button></div><div class="sales-summary-native" id="stats-sold"></div>
@@ -9594,6 +9597,10 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
       <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-text">재고</span>
     </div>
+    <div class="tab-item" id="tab-buy" onclick="switchTab('buy')">
+      <span class="tab-icon" aria-hidden="true"></span>
+      <span class="tab-text">매입</span>
+    </div>
     <div class="tab-item" id="tab-sold" onclick="switchTab('sold')">
       <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-text">판매</span>
@@ -9605,10 +9612,6 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
     <div class="tab-item" id="tab-stats" onclick="switchTab('stats')">
       <span class="tab-icon" aria-hidden="true"></span>
       <span class="tab-text">통계</span>
-    </div>
-    <div class="tab-item" id="tab-all" onclick="switchTab('all')">
-      <span class="tab-icon" aria-hidden="true"></span>
-      <span class="tab-text">관리</span>
     </div>
   </div>
 
@@ -12522,11 +12525,13 @@ function switchTab(tab){
 
   document.body.classList.toggle('stats-active', tab === 'stats');
   document.body.classList.toggle('sold-active', tab === 'sold');
+  document.body.classList.toggle('buy-active', tab === 'buy');
+  document.getElementById('ys-manage')?.classList.toggle('chosen', tab === 'all');
   document.body.classList.toggle('profit-active', tab === 'profit');
 
   // V88: + 버튼은 재고탭=입고등록, 판매탭=현금성수익 등록으로 사용한다.
   const fab = document.querySelector('.fab');
-  const showFab = (tab === 'stock' || tab === 'sold');
+  const showFab = (tab === 'stock' || tab === 'buy' || tab === 'sold');
   if(fab) fab.style.display = showFab ? 'flex' : 'none';
   const fabLabel = document.getElementById('fab-label');
   if(fabLabel) fabLabel.textContent = tab === 'sold' ? '현금성수익 등록' : '입고 등록';
@@ -13636,8 +13641,10 @@ function formatHeaderDataDateV80(value){
 function updateHeaderDataDateV80(){
   const el = document.getElementById('header-data-date-text');
   if(!el) return;
-  const at=window.ysAt;
-  el.textContent = !ysEl('stock-retry').hidden?'동기화 실패':dataSyncingFromCache||!at?'동기화 중':new Date(at+32400000).toISOString().slice(5,16).replace('-','.').replace('T',' ')+' 동기화';
+  // 12-29 종훈: 동기화 시간 표시는 뺌. 불러오기에 실패했을 때만 보임
+  const failed=!ysEl('stock-retry').hidden;
+  ysEl('header-data-date').hidden=!failed;
+  el.textContent = failed?'불러오기 실패':'';
 }
 (function(){
   const originalLoadData = window.loadData;
@@ -13845,9 +13852,17 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 <script src="used2-addform.js?v=20261217-1"></script>
 <script src="used2-exchange.js?v=20261229-1"></script>
 <script src="used2-views.js?v=20261228-6"></script>
-<script src="used2-stats.js?v=20261229-2"></script>
+<script src="used2-stats.js?v=20261229-3"></script>
+<script src="buy.js?v=20261229-1"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>
+#app .header-data-date[hidden]{display:none!important}
+/* 12-29 종훈: 폰 '관리'는 아래 메뉴 대신 오른쪽 위. 관리자·새로고침은 전처럼 관리 화면과 로고에 있음 */
+#app .header-data-date{font-size:27px!important}
+#app .app-header .header-actions{display:flex!important;flex:none!important}
+#app .app-header .header-actions>:not(#ys-manage){display:none!important}
+#app .app-header #ys-manage{width:auto!important;height:80px!important;padding:0 32px!important;border-radius:20px!important;font-size:32px!important;font-weight:750!important}
+#app .app-header #ys-manage.chosen{background:#fff!important;box-shadow:inset 0 0 0 3px #ff914a!important}
 .ys-off,[hidden]#ys-price,[hidden]#ys-pending{display:none!important}
 #stock-mini-summary.sc-kpi{grid-template-columns:1fr 1.4fr 1fr}
 .sc-kpi button{display:grid;gap:6px;justify-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit}
@@ -13884,8 +13899,8 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
   function start() {
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
-    // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계. 받기에 실패하면 한 번만 다시 받음
-    const files = ['stock-desktop.js?v=20261229-5', 'sold-desktop.js?v=20261229-3', 'report-desktop.js?v=20261229-4'];
+    // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계 → 매입. 받기에 실패하면 한 번만 다시 받음
+    const files = ['stock-desktop.js?v=20261229-6', 'sold-desktop.js?v=20261229-4', 'report-desktop.js?v=20261229-4', 'buy-desktop.js?v=20261229-1'];
     (function add(i, again) {
       if (!files[i]) return;
       const script = document.createElement('script');
