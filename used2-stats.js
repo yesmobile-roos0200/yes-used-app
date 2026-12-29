@@ -48,22 +48,55 @@
   let HIGH = { price: 500000, days: 30 };
   const cfg = () => Object.assign({ price: 500000, days: 30 }, HIGH);
   let draft=null,saving=false;
+  /* 폰·PC 통계 공용. 모델명 맞추기(비교할 때만 씀, 저장된 이름은 그대로).
+     괄호 메모·끝의 배터리 숫자·'갤럭시'·대소문자·띄어쓰기를 빼고, 용량은 따로 떼어 구분함.
+     A15/A155, S24/S24FE/S24플러스처럼 글자가 다른 모델은 합치지 않음. */
+  const text = v => String(v ?? '').trim();
+  const CAP = '(64|128|256|512|1TB?|1024)';
+  function nameParts(name) {
+    const raw = text(name).toUpperCase().replace(/\s+/g,'');
+    const inside = raw.match(new RegExp('\\('+CAP+'GB?\\)'))?.[1]; // S25울트라(512G)
+    let s = raw.replace(/\([^)]*\)?/g,'').replace(/^(갤럭시|GALAXY)/,'').replace(/^(제트|Z)(?=플립|폴드)/,'').replace(/^IPHONE/,'아이폰').replace(/\+$/,'플러스');
+    if (/^[워와]치/.test(s)) { // 시계는 40·44가 크기
+      const size = raw.match(/[-(]?(4\d)(M|MM)?\)?$/)?.[1] || '';
+      return {base:s.replace(/^와치/,'워치').replace(/[-_]?4\d(M|MM)?$/,'')+(size?' '+size+'mm':''),cap:''};
+    }
+    s = s.replace(/[-_](100|[7-9]\d|6[5-9])%?$/,'');
+    let cap = inside || '';
+    const m = s.match(new RegExp('^(.*?)[-_]?'+CAP+'(GB?|기가)?$'));
+    if (m && !/^[A-Z]{0,2}$/.test(m[1])) { s = m[1]; cap = m[2]; }
+    s = s.replace(/[-_]/g,'');
+    if (/^(1[1-9]|XS|XR|SE\d?)(?=$|프로|맥스|플러스|미니|에어|E$)/.test(s)) s = '아이폰'+s;
+    return {base:s,cap:!cap?'':/^1/.test(cap)&&cap!=='128'?'1TB':cap+'GB'};
+  }
+  const modelId = x => { const p = nameParts(x['모델명']); return p.base && p.base+(p.cap?' '+p.cap:''); };
+  // 같은 기기를 다르게 적는 이름(모델번호). 합치지는 않고 '확인'으로만 알림
+  function otherNames(base) {
+    const pair = {'와이드6':'A136','A136':'와이드6','와이드7':'M156','M156':'와이드7'}[base], m = base.match(/^(A\d\d)[56]$/);
+    return [pair, m && m[1], ...(/^A\d\d$/.test(base) ? [base+'5',base+'6'] : [])].filter(Boolean);
+  }
+  // 최근 30일에 판 모델마다 지금 재고와 비교(많이 판 순). done = 판매완료(반품 제외), stock = 재고중
+  function restock(done, stock) {
+    const end = today(), start = new Date(Date.parse(end) - 29 * 86400000).toISOString().slice(0, 10), sold = new Map();
+    for (const x of done) { const d = text(x['판매일']), k = modelId(x); if (k && d >= start && d <= end) sold.set(k, [...(sold.get(k) || []), x]); }
+    const have = stock.map(x => { const p = nameParts(x['모델명']); return { base: p.base, named: p.cap, cap: p.cap || text(x['용량']).toUpperCase() }; });
+    return [...sold].map(([name, a]) => {
+      const { base, cap } = nameParts(a[0]['모델명']), mine = have.filter(h => h.base === base);
+      const left = mine.filter(h => cap ? h.cap === cap : !h.named).length, unsure = mine.filter(h => cap ? !h.cap : h.named).length;
+      const alias = otherNames(base).map(n => [n, have.filter(h => h.base === n).length]).find(([, n]) => n);
+      const note = left >= a.length ? '유지' : unsure ? '용량 확인 · ' + unsure + '대' : alias ? alias[0] + ' ' + alias[1] + '대 확인' : left ? '보충 검토' : '품절';
+      return { name, sold: a.length, left, note };
+    }).sort((a, b) => b.sold - a.sold || a.left - b.left);
+  }
   function insights(items,stock){
     const end=today(),start=new Date(Date.parse(end)-29*86400000).toISOString().slice(0,10);
     const sales=items.filter(x=>x['판매상태']==='판매완료'&&!x._returned&&x['판매일']>=start&&x['판매일']<=end);
-    const models=new Map(),bands=ysBands.map(()=>[]);
-    const model=x=>String(x['모델명']||'').trim();
+    const bands=ysBands.map(()=>[]);
     for(const x of sales){
-      const k=model(x);
-      if(k)models.set(k,(models.get(k)||0)+1);
       const v=Number(x['매입가']);const i=ysBands.findIndex(([l,h])=>v>=l*10000&&v<h*10000);
       if(i>=0)bands[i].push(x)
     }
-    const rows=[...models].sort((a,b)=>b[1]-a[1]).map(([k,n])=>{
-      const left=stock.filter(x=>model(x)===k).length;
-      const hint=!left?'품절':left<n?'보충 검토':'유지';
-      return '<div class="u2-row"><span class="t">'+esc(k)+'</span><span>판매 '+n+' · 재고 '+left+' · '+hint+'</span></div>'
-    });
+    const rows=restock(sales,stock).map(r=>'<div class="u2-row"><span class="t">'+esc(r.name)+'</span><span>판매 '+r.sold+' · 재고 '+r.left+' · '+r.note+'</span></div>');
     return '<div class="u2-title">최근 30일 · 매입 참고</div><div class="u2-card"><div class="ys-panel">반품된 원판매 제외 · 재고가 판매량보다 적으면 보충 검토</div>'+(rows.slice(0,5).join('')||'판매 내역 없음')+
       (rows.length>5?'<details class="ys-extra"><summary>나머지 '+(rows.length-5)+'개 모델</summary>'+rows.slice(5).join('')+'</details>':'')+'</div>'+
       '<div class="u2-title">매입가별 판매 · 최근 30일</div><div class="u2-card"><div class="ys-panel">구간 시작 금액 포함 · 판매량 / 대당 마진 / 평균 보유일</div>'+
@@ -264,5 +297,5 @@
     HIGH = r; if (STATS) STATS.highage = r; draft = null;
     return cfg();
   }
-  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv, getStats, getData, cfg, saveHigh, PRICE_OPTS, DAY_OPTS };
+  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv, getStats, getData, cfg, saveHigh, nameParts, modelId, restock, PRICE_OPTS, DAY_OPTS };
 })();

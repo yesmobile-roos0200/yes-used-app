@@ -7,7 +7,7 @@
   const root = document.documentElement, byId = id => document.getElementById(id), html = escapeHtml;
   const profit = byId('screen-profit'), stats = byId('screen-stats'), heading = document.querySelector('.yd-heading');
   const API = window.__USED2_STATS;
-  if (window.ysReportDesktop || !profit || !stats || !heading || !API?.getData) return;
+  if (window.ysReportDesktop || !profit || !stats || !heading || !API?.restock) return;
   const value = v => String(v ?? '').trim();
   const pad = n => String(n).padStart(2,'0');
   const won = n => ysHide(fmt(n)), signed = n => ysHide(ysSigned(n)), short = n => ysHide(fmtShort(n));
@@ -115,7 +115,7 @@
       + '<div><span>판매</span><strong>'+m.count+'대</strong><small>'+won(m.sales)+'</small></div>'
       + '<div><span>대당 기기마진</span><strong>'+(m.count?won(Math.round(m.device/m.count)):'–')+'</strong><small>기기 마진율 '+(ysMasked?ysHide():rate)+'</small></div>'
       + '<div><span>반품 환수</span><strong class="'+tone(-m.returned)+'">'+(m.returned?signed(-m.returned):m.returns?won(0):'없음')+'</strong><small>'+m.returns+'건</small></div></section>'
-      + '<div class="rd-work"><section class="yd-card rd-card"><div class="rd-head"><h2>'+(chart==='day'?name+' 합계마진 흐름':'월별 합계마진')+'</h2>'
+      + '<div class="rd-work"><section class="yd-card rd-card"><div class="rd-head"><h2>'+(chart==='day'?name+' 누적 합계마진':'월별 합계마진')+'</h2>'
       + (chart==='day'?'<p class="rd-key"><i></i>'+name+(p?'<i class="prev"></i>'+prevName:'')+'</p>':'')+(chart==='month'?seg('range',[['12','12개월'],['all','전체']],range):'')+seg('chart',[['day','일별'],['month','월별']],chart)+'</div><div class="rd-chart"></div></section>'
       + '<section class="yd-card rd-card"><div class="rd-head"><h2>'+name+' 합계마진 구성</h2></div><div class="rd-lines">'+row('기기마진',m.device)+row('현금성수익 '+m.cashCount+'건',m.cash)+row('반품 '+m.returns+'건',-m.returned)+row('합계마진',m.total,'sum')
       + '<div class="rd-line sub"><span>판매금액</span><b>'+won(m.sales)+'</b></div><div class="rd-line sub"><span>매입원가</span><b>'+won(m.cost)+'</b></div></div><button type="button" class="rd-link" data-sales>'+name+' 판매 내역 보기 ›</button></section></div>'
@@ -149,43 +149,8 @@
     return {n:rows.length,sales:rows.reduce((s,x)=>s+num(x['판매가']),0),margin:m,avg:rows.length?Math.round(m/rows.length):null,days:days.length?Math.round(days.reduce((s,d)=>s+d,0)/days.length):null};
   }
   const groups = (rows,key) => { const g = new Map(); for (const x of rows) { const k = key(x); if (k) g.set(k,[...(g.get(k)||[]),x]); } return g; };
-  /* 모델명 맞추기(비교할 때만 씀, 저장된 이름은 그대로).
-     괄호 메모·끝의 배터리 숫자·'갤럭시'·대소문자·띄어쓰기를 빼고, 용량은 따로 떼어 구분함.
-     A15/A155, S24/S24FE/S24플러스처럼 글자가 다른 모델은 합치지 않음. */
-  const CAP = '(64|128|256|512|1TB?|1024)';
-  function nameParts(name) {
-    const raw = value(name).toUpperCase().replace(/\s+/g,'');
-    const inside = raw.match(new RegExp('\\('+CAP+'GB?\\)'))?.[1]; // S25울트라(512G)
-    let s = raw.replace(/\([^)]*\)?/g,'').replace(/^(갤럭시|GALAXY)/,'').replace(/^(제트|Z)(?=플립|폴드)/,'').replace(/^IPHONE/,'아이폰').replace(/\+$/,'플러스');
-    if (/^[워와]치/.test(s)) { // 시계는 40·44가 크기
-      const size = raw.match(/[-(]?(4\d)(M|MM)?\)?$/)?.[1] || '';
-      return {base:s.replace(/^와치/,'워치').replace(/[-_]?4\d(M|MM)?$/,'')+(size?' '+size+'mm':''),cap:''};
-    }
-    s = s.replace(/[-_](100|[7-9]\d|6[5-9])%?$/,'');
-    let cap = inside || '';
-    const m = s.match(new RegExp('^(.*?)[-_]?'+CAP+'(GB?|기가)?$'));
-    if (m && !/^[A-Z]{0,2}$/.test(m[1])) { s = m[1]; cap = m[2]; }
-    s = s.replace(/[-_]/g,'');
-    if (/^(1[1-9]|XS|XR|SE\d?)(?=$|프로|맥스|플러스|미니|에어|E$)/.test(s)) s = '아이폰'+s;
-    return {base:s,cap:!cap?'':/^1/.test(cap)&&cap!=='128'?'1TB':cap+'GB'};
-  }
-  const modelId = x => { const p = nameParts(x['모델명']); return p.base && p.base+(p.cap?' '+p.cap:''); };
-  // 같은 기기를 다르게 적는 이름(모델번호). 합치지는 않고 '확인'으로만 알림
-  function otherNames(base) {
-    const pair = {'와이드6':'A136','A136':'와이드6','와이드7':'M156','M156':'와이드7'}[base], m = base.match(/^(A\d\d)[56]$/);
-    return [pair, m && m[1], ...(/^A\d\d$/.test(base) ? [base+'5',base+'6'] : [])].filter(Boolean);
-  }
-  // 최근 30일에 판 모델 중 재고가 판 만큼 없는 것
-  function shortage(done, stock) {
-    const have = stock.map(x => { const p = nameParts(x['모델명']); return {base:p.base,named:p.cap,cap:p.cap||value(x['용량']).toUpperCase()}; });
-    return [...groups(done.filter(x=>value(x['판매일'])>=dayBefore(29)),modelId)].map(([name,a]) => {
-      const {base,cap} = nameParts(a[0]['모델명']), mine = have.filter(h=>h.base===base);
-      const left = mine.filter(h=>cap ? h.cap===cap : !h.named).length, unsure = mine.filter(h=>cap ? !h.cap : h.named).length;
-      const alias = otherNames(base).map(n=>[n,have.filter(h=>h.base===n).length]).find(([,n])=>n);
-      const note = unsure ? '용량 확인 · '+unsure+'대' : alias ? alias[0]+' '+alias[1]+'대 확인' : left ? '보충 검토' : '품절';
-      return {name,sold:a.length,left,note};
-    }).filter(r=>r.left<r.sold).sort((a,b)=>b.sold-a.sold||a.left-b.left);
-  }
+  // 모델명 맞추기·30일 판매와 재고 비교는 폰 통계와 같은 함수(used2-stats.js)를 씀
+  const {modelId, restock} = API;
   const card = (title,sub,body,extra='') => '<section class="yd-card rd-card"><div class="rd-head"><h2>'+title+(sub?'<small>'+sub+'</small>':'')+'</h2>'+extra+'</div><div class="rd-scroll">'+body+'</div></section>';
   const table = (heads,rows,none) => rows.length ? '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>' : '<p class="rd-none">'+none+'</p>';
   const tr = (cells,x) => '<tr'+(x?' data-id="'+html(value(x['관리번호']))+'"':'')+'>'+cells.map((c,i)=>'<td>'+(i===0&&x?'<button type="button">'+c+'</button>':c)+'</td>').join('')+'</tr>';
@@ -195,7 +160,7 @@
     const sold = done.filter(x=>value(x['판매일'])>=start), stock = (D.items||[]).filter(x=>(value(x['판매상태'])||'재고중')==='재고중');
     bar.innerHTML = seg('period',PERIODS,period)+eye();
     // 보충: 최근 30일 판매보다 재고가 적은 모델
-    const need = shortage(done,stock), many = need.filter(r=>r.sold>1), one = need.filter(r=>r.sold===1);
+    const need = restock(done,stock).filter(r=>r.left<r.sold), many = need.filter(r=>r.sold>1), one = need.filter(r=>r.sold===1);
     const top = [...groups(sold,modelId)].map(([k,a])=>[k,sum(a)]).sort((a,b)=>b[1].n-a[1].n||b[1].margin-a[1].margin).slice(0,10), most = top[0]?.[1].n||1;
     const names = ['10만 미만','10~20만','20~30만','30~50만','50만 이상'];
     const bands = ysBands.map(([l,h],i)=>[names[i],sum(sold.filter(x=>num(x['매입가'])>=l*10000 && num(x['매입가'])<h*10000))]);
@@ -288,7 +253,7 @@
   for (const s of [profit,stats]) new MutationObserver(() => { if (!active()) bar.innerHTML = ''; }).observe(s,{attributes:true,attributeFilter:['class']});
   let width = 0;
   new ResizeObserver(() => { if (active()==='profit' && book && pPanel.clientWidth !== width) { width = pPanel.clientWidth; drawProfit(); } }).observe(pPanel);
-  window.ysReportDesktop = {book:() => book,nameParts,shortage,modelId};
+  window.ysReportDesktop = {book:() => book};
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-2';
   css.onload = () => { ready = true; was = root.classList.contains('ys-wide'); layout(); };
