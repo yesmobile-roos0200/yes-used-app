@@ -24,7 +24,7 @@
     style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
     document.head.appendChild(style);
     root.classList.add('ys-boot');
-    [['script','stock-desktop.js?v=20261229-1'],['style','stock-desktop.css?v=20261228-3'],['script','sold-desktop.js?v=20261229-1'],['style','sold-desktop.css?v=20261228-1']].forEach(function(f){
+    [['script','stock-desktop.js?v=20261229-2'],['style','stock-desktop.css?v=20261229-2'],['script','sold-desktop.js?v=20261229-1'],['style','sold-desktop.css?v=20261228-1']].forEach(function(f){
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
     });
     var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
@@ -11830,9 +11830,11 @@ async function submitAdd(btn){
   if(isDuplicateManageId(data['관리번호'])){ showToast('관리번호 중복이 감지되어 다시 생성합니다'); data['관리번호'] = generateId(); }
 
   if(!beginAction('add', '입고 등록 중', btn)) return;
+  let saved = false; // PC 입력칸이 저장 성공 뒤에만 비우도록 알려 줌
   try{
     const json = await gsRun('appAdd', data);
     if(json.status === 'success'){
+      saved = true;
       maybeShowLogWarning(json);
       resetRemoteCaches();
       if(!acceptMutationInitialV36(json)) await refreshInitialAfterMutation('', json);
@@ -11847,6 +11849,7 @@ async function submitAdd(btn){
     }
   } catch(e){ handleError('저장 실패', e); }
   finally { endAction('add', btn); }
+  return saved;
 }
 
 
@@ -11926,9 +11929,11 @@ async function submitSell(btn){
     '마진': salePrice - num(currentItem['매입가'])
   };
   if(!beginAction('sell', '판매 처리 중', btn)) return;
+  let saved = false;
   try{
     const json = await gsRun('appUpdate', updates, currentItem._rowNum, { expectedManageId: currentItem['관리번호'], includeInitial: true });
     if(json.status === 'success'){
+      saved = true;
       maybeShowLogWarning(json);
       closeModal('modal-detail');
       await refreshInitialAfterMutation('판매 처리 완료 · 이달판매 갱신', json);
@@ -11939,6 +11944,7 @@ async function submitSell(btn){
     }
   } catch(e){ handleError('판매 처리 실패', e); }
   finally { endAction('sell', btn); }
+  return saved;
 }
 
 
@@ -13879,7 +13885,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
     const script = document.createElement('script');
-    script.src = 'stock-desktop.js?v=20261229-1';
+    script.src = 'stock-desktop.js?v=20261229-2';
     const sold = document.createElement('script');
     sold.src = 'sold-desktop.js?v=20261229-1';
     script.async = sold.async = false; // 순서대로: 상단 메뉴(stock-desktop) → 판매 화면

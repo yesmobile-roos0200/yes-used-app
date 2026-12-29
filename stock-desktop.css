@@ -96,27 +96,9 @@ html.ys-wide #ys-pending button {padding:5px 12px}
 #yd-stock th button {height:36px;gap:3px}
 #yd-stock th[aria-sort=none] svg {opacity:.28}
 #yd-stock th[aria-sort=ascending] svg {transform:rotate(180deg)}
-#yd-stock td {height:49px}
-#yd-stock :is(td,th):first-child {padding-left:clamp(14px,1.6vw,26px);width:12%;color:var(--yd-gray)}
-#yd-stock :is(td,th):nth-child(3) {width:10%;text-align:center}
-#yd-stock :is(td,th):nth-child(4) {width:13%}
-#yd-stock :is(td,th):nth-child(5) {width:7%;text-align:center}
-#yd-stock :is(td,th):nth-child(6) {width:14%;text-align:right}
-#yd-stock :is(td,th):nth-child(7) {width:12%;text-align:center}
-#yd-stock :is(td,th):nth-child(8) {width:10%;position:relative;text-align:center;padding-right:24px}
-#yd-stock th:nth-child(8) {position:sticky}
-#yd-stock td:nth-child(8) svg {position:absolute;right:6px;top:calc(50% - 8px);color:#dc6d25}
-#yd-stock td:nth-child(6),#yd-stock td button {color:var(--yd-navy);font-size:16px;font-weight:650}
-#yd-stock td button {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:transparent;padding:5px 0}
-#yd-stock td i {width:12px;height:12px;border-radius:50%;border:1px solid #1229471a;margin-right:8px;display:inline-block;vertical-align:0}
 #yd-stock tbody tr {cursor:pointer;scroll-margin-top:2px}
 #yd-stock tbody tr:hover {background:#f5f8fc}
 #yd-stock tbody tr.yd-current {background:#fff6eb}
-#yd-stock tbody .yd-current td:first-child {color:#9b4610;font-weight:700;box-shadow:inset 4px 0 var(--yd-accent)}
-#yd-stock td:nth-child(n+7) {color:var(--yd-gray)}
-.yd-grade {background:#eef2f6;display:inline-block;font-size:14px;line-height:25px;min-width:30px;padding:0 4px;border-radius:6px;color:#546579;font-weight:700}
-.yd-g-S {background:#f2effb;color:#634995}
-.yd-g-A {background:#e8f5ef;color:#1b6a52}
 .yd-age.orange::before {content:'';display:inline-block;width:6px;height:6px;background:#ec8a31;vertical-align:2px;border-radius:50%;margin-right:4px}
 .yd-age.sand {background:#f5eee1;color:#735838;border-radius:5px;padding:1px 4px}
 .yd-msg {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--yd-gray);height:80%;padding:22px;text-align:center}
@@ -200,10 +182,6 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-sort {padding-left:0}
   .yd-sort::before,.yd-tools kbd {display:none}
   #yd-stock table,#yd-stock th {font-size:14px}
-  #yd-stock td:nth-child(6),#yd-stock td button {font-size:15px}
-  #yd-stock :is(td,th):first-child {width:11%;padding-left:14px}
-  #yd-stock :is(td,th):nth-child(8) {padding-right:16px}
-  #yd-stock td:nth-child(8) svg {right:1px;width:14px}
 }
 @media(max-width:1210px) {
   #yd-header nav {gap:12px;margin-left:14px}
@@ -218,12 +196,6 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   #yd-stock .yd-filters button,#yd-stock #yd-order {font-size:14px;padding-left:9px;padding-right:9px}
   #yd-stock #yd-order {padding-right:28px}
   .yd-sort svg {right:7px}
-  #yd-stock :is(td,th):nth-child(4) {width:11%}
-  #yd-stock :is(td,th):nth-child(6) {width:16%}
-  #yd-stock :is(td,th):nth-child(7) {width:13%}
-  #yd-stock td i {display:none}
-  #yd-stock :is(td,th):nth-child(8) {padding-right:6px}
-  #yd-stock td:nth-child(8) svg {display:none}
   #yd-stock td,#yd-stock th {padding-inline:4px}
   .yd-device {gap:11px;font-size:14px}
   #yd-stock .yd-actions button {font-size:15px}
@@ -233,9 +205,6 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   #yd-header nav button {padding:0 8px}
   .yd-utilities {gap:4px}
   #yd-header #yd-time {font-size:12px}
-  #yd-stock :is(td,th):nth-child(7) {display:none}
-  #yd-stock :is(td,th):nth-child(4) {width:14%}
-  #yd-stock :is(td,th):nth-child(6) {width:18%}
 }
 @media(max-width:959px) {
   #yd-header nav svg,#yd-header #yd-time,.yd-kpis i {display:none}
@@ -245,12 +214,6 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-tools label {grid-column:1/-1;height:35px}
   #yd-stock .yd-filters button,#yd-stock #yd-order {height:34px}
   .yd-sort svg {top:9px}
-  #yd-stock :is(td,th):is(:nth-child(4),:nth-child(5)) {display:none}
-  #yd-stock :is(td,th):first-child {width:17%}
-  #yd-stock :is(td,th):nth-child(3) {width:16%}
-  #yd-stock :is(td,th):nth-child(6) {width:23%}
-  #yd-stock :is(td,th):nth-child(8) {width:13%}
-  #yd-stock td button,#yd-stock td:nth-child(6) {font-size:14px}
   #yd-side {--inset:13px}
   .yd-device>div:first-child {display:none}
   #yd-stock .yd-kpis>:is(div,button) {padding:0 14px}
@@ -267,7 +230,6 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-kpis strong {font-size:22px}
   .yd-top {min-height:48px}
   .yd-tools {padding-block:10px}
-  #yd-stock td {height:44px}
   .yd-device {padding-top:12px}
   .yd-phone {height:58px}
   .yd-model {width:78px}
@@ -289,3 +251,91 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-body {font-size:14px}
   #yd-stock dd {font-size:14px}
 }
+
+/* 재고 표: 사진 · 모델명 · 매입가 · 입고일 · 보유일 */
+#yd-stock td {height:58px}
+#yd-stock :is(td,th):nth-child(1) {width:74px;padding-left:18px}
+#yd-stock :is(td,th):nth-child(3) {width:18%;text-align:right}
+#yd-stock :is(td,th):nth-child(4) {width:16%;text-align:center}
+#yd-stock :is(td,th):nth-child(5) {width:14%;text-align:center;padding-right:24px}
+#yd-stock td:nth-child(5) {position:relative}
+#yd-stock td:nth-child(5) svg {position:absolute;right:6px;top:calc(50% - 8px);color:#dc6d25}
+#yd-stock td:nth-child(3) {color:var(--yd-navy);font-size:16px;font-weight:650}
+#yd-stock td:nth-child(n+4) {color:var(--yd-gray)}
+#yd-stock td:first-child :is(img,svg) {display:block;width:44px;height:46px;object-fit:contain}
+#yd-stock td button {display:block;width:100%;text-align:left;padding:3px 0;background:transparent;white-space:nowrap}
+#yd-stock td button :is(b,small) {display:block;overflow:hidden;text-overflow:ellipsis}
+#yd-stock td button b {font-size:16px;font-weight:650;color:var(--yd-navy);line-height:1.35}
+#yd-stock td button small {font-size:13px;color:var(--yd-gray);line-height:1.35}
+#yd-stock tbody .yd-current td:first-child {box-shadow:inset 4px 0 var(--yd-accent)}
+#yd-stock tbody .yd-selling td:nth-child(2) b::after {content:'판매 처리 중';margin-left:8px;padding:2px 7px;border-radius:6px;background:var(--yd-navy);color:#fff;font-size:12px}
+/* 요약 4칸 */
+.yd-kpis {grid-template-columns:1.15fr 1.15fr 1fr .95fr}
+#yd-stock .yd-kpis>:is(div,button) {align-self:stretch;padding-block:8px}
+.yd-kpis small {display:block;margin:0}
+.yd-kpis #yd-long i {background:#fff2e7;color:#bc5d24}
+#yd-stock #yd-long[aria-pressed=true] {background:#fff7ef;box-shadow:inset 0 -3px var(--yd-accent)}
+/* 입고·판매 입력칸 */
+#yd-form {display:flex;flex-direction:column;min-width:0;min-height:0;--inset:clamp(16px,1.7vw,26px)}
+#yd-form form {display:flex;flex-direction:column;min-height:0;flex:1}
+#yd-form .yd-top button {width:34px;height:34px;color:var(--yd-gray)}
+#yd-form .yd-body {padding-block:16px}
+.yd-field {margin-bottom:15px;min-width:0}
+.yd-field>label {display:block;margin-bottom:6px;font-size:14px;font-weight:600;color:var(--yd-gray)}
+#yd-form .yd-field :is(input:not([type=radio]),select) {width:100%;height:44px;padding:0 12px;border:1px solid #cfd9e4;border-radius:9px;background:#fff;color:var(--yd-ink);font-size:16px;font-weight:600;text-align:left;cursor:text}
+#yd-form .yd-field select {cursor:pointer}
+#yd-form .yd-field :is(input:not([type=radio]),select):focus {border-color:#ed944b;outline:none;box-shadow:0 0 0 2px #ff782924}
+#yd-form input::placeholder {color:#7b8b9d;font-weight:500}
+#yd-form .yd-field input[type=date] {justify-content:flex-start}
+.yd-money {display:flex;align-items:center;gap:12px}
+#yd-form .yd-money input:not([type=radio]) {flex:1.25;min-width:0;font-size:20px;font-weight:700}
+.yd-money output {flex:1;font-size:16px;font-weight:700;color:var(--yd-navy);white-space:nowrap}
+.yd-chips {display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.three .yd-chips {grid-template-columns:repeat(3,1fr)}
+.yd-chips label {position:relative;cursor:pointer}
+#yd-form .yd-chips input {position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.yd-chips span {display:grid;place-items:center;height:38px;border:1px solid var(--yd-edge);border-radius:8px;font-size:15px;font-weight:600;color:var(--yd-gray)}
+.yd-chips input:checked+span {background:#fff7ef;border-color:#ff914a;box-shadow:inset 0 0 0 .5px #ff914a;color:#99440e;font-weight:700}
+.yd-chips input:focus-visible+span {outline:2px solid #4178a5;outline-offset:1px}
+.yd-same {margin:-5px 0 15px;padding:10px 13px;border-radius:9px;background:#f4f7fa;font-size:14px;color:var(--yd-ink)}
+.yd-same div {display:flex;justify-content:space-between;gap:10px;margin-top:3px}
+.yd-same span:first-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yd-same span:last-child {flex:none;font-weight:650}
+.yd-more summary {padding:10px 0;border-top:1px solid var(--yd-line);cursor:pointer;font-size:14px;font-weight:650;color:var(--yd-ink)}
+.yd-more summary span {margin-left:6px;font-weight:500;color:var(--yd-gray)}
+.yd-more>div,.yd-pair {display:grid;grid-template-columns:1fr 1fr;column-gap:10px;padding-top:6px}
+.yd-field.wide {grid-column:1/-1}
+.yd-notice {flex:none;margin:0 var(--inset);padding:9px 12px;border-radius:8px;background:#e9f7f2;color:#12624e;font-size:14px;font-weight:600}
+.yd-notice.bad {background:#fdeeee;color:#a52b30}
+#yd-form .yd-actions button:first-child {flex:1}
+.yd-target {position:relative;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--yd-line)}
+.yd-target h3 {font-size:22px;font-weight:750;line-height:1.35;color:var(--yd-navy)}
+.yd-target p {font-size:14px}
+#yd-stock .yd-target dl {display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0 6px}
+.yd-target dt {font-size:13px}
+#yd-stock .yd-target dd {text-align:left;font-size:20px;font-weight:750;color:var(--yd-navy)}
+.yd-target small {font-size:12px}
+.yd-margin {display:flex;align-items:baseline;justify-content:space-between;margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#f4f7fa}
+.yd-margin strong {font-size:26px;font-weight:800;color:var(--yd-navy);letter-spacing:-.03em}
+@media(max-width:1210px) {
+  .yd-kpis {grid-template-columns:1.2fr 1.15fr 1.05fr .95fr}
+  #yd-stock .yd-kpis>:is(div,button) {padding-inline:12px;gap:9px}
+  .yd-kpis i {width:34px;height:34px;border-radius:10px}
+  #yd-stock :is(td,th):nth-child(1) {width:62px;padding-left:12px}
+  #yd-stock :is(td,th):nth-child(5) {padding-right:6px}
+  #yd-stock td:nth-child(5) svg {display:none}
+  #yd-stock .yd-target dd {font-size:18px}
+  #yd-stock .yd-target dl {gap:8px 16px}
+}
+@media(max-width:959px) {
+  .yd-kpis i {display:none}
+  #yd-stock :is(td,th):nth-child(3) {width:23%}
+  #yd-stock td button b,#yd-stock td:nth-child(3) {font-size:14px}
+}
+@media(max-height:820px) {
+  #yd-stock td {height:52px}
+  #yd-form .yd-body {padding-block:11px}
+  .yd-field {margin-bottom:11px}
+  #yd-form .yd-field :is(input:not([type=radio]),select) {height:40px}
+}
+@media(max-height:690px) {.yd-kpis #yd-long-cost {display:block}}
