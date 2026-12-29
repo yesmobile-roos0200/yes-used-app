@@ -58,7 +58,7 @@
   const table = panel.querySelector('table'), head = table.tHead, body = table.tBodies[0];
   const query = byId('sd-query'), scroll = byId('sd-scroll'), side = byId('sd-side'), msg = byId('sd-msg');
   let ready = false, broken = false, failedKey = '';
-  let tab = 'sale', sort = {key:'day',desc:true}, rows = [], picked = -1, pickedKey = '', viewKey = '';
+  let tab = 'sale', sort = {key:'day',desc:true}, rows = [], picked = -1, pickedKey = '', viewKey = '', sortKey = '', touched = false;
 
   const enabled = () => ready && !broken && root.classList.contains('ys-wide');
   const active = () => enabled() && screen.classList.contains('active');
@@ -224,6 +224,7 @@
   }
   function choose(i, focus) {
     if (!rows[i]) return;
+    touched = true;
     if (picked !== i) {
       mark(picked,false);
       picked = i; pickedKey = rows[i].key;
@@ -290,9 +291,10 @@
       b.children[1].className = list ? tone(totals[k]) : '';
     }
 
-    const key = JSON.stringify([tab,q,soldMode,ysPeriod,soldMode === 'month' && monthParam(soldMonth),sort]);
-    const changed = key !== viewKey, top = scroll.scrollTop, focused = body.contains(document.activeElement);
+    const key = JSON.stringify([tab,q,soldMode,ysPeriod,soldMode === 'month' && monthParam(soldMonth)]), order = JSON.stringify(sort);
+    const refiltered = key !== viewKey, changed = refiltered || order !== sortKey, top = scroll.scrollTop, focused = body.contains(document.activeElement);
     viewKey = key;
+    sortKey = order;
     rows = lists[tab] || [];
     if (tab === 'sale') rows = sortSales(rows);
     table.className = 'sd-' + tab;
@@ -304,13 +306,16 @@
     else if (!rows.length && !(tab === 'sale' && ysRetByDay().size)) message(q ? `'${html(q)}' 검색 결과가 없어요.` : '이 기간에는 내역이 없어요.');
     else message('');
     body.innerHTML = tab === 'sale' ? saleBody() : rows.map(rowHtml).join('');
-    const index = changed ? -1 : rows.findIndex(r => r.key === pickedKey);
+    // #599: 정렬이 바뀌어도 보던 내역을 유지
+    const index = refiltered ? -1 : rows.findIndex(r => r.key === pickedKey);
+    if (index < 0) touched = false;
     // 날짜순은 화면 맨 위 줄이 첫 줄이라 그대로 0번을 고름
     picked = rows.length ? Math.max(index,0) : -1;
     pickedKey = picked < 0 ? '' : rows[picked].key;
     mark(picked,true);
     side.innerHTML = detailHtml(rows[picked]);
     scroll.scrollTop = changed ? 0 : top;
+    if (changed && touched) rowEl(picked)?.scrollIntoView({block:'nearest'});
     if (focused && picked >= 0) rowEl(picked).querySelector('button').focus({preventScroll:true});
   }
 

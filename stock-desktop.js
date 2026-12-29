@@ -73,13 +73,13 @@
 
   const query = byId('yd-query'), mobileQuery = byId('search-stock');
   const table = byId('yd-rows'), side = byId('yd-side'), scroll = byId('yd-scroll');
-  let records = [], picked = -1, selectedId = '', lastFilter = '', activeTab = '', masked = false;
+  let records = [], picked = -1, selectedId = '', lastFilter = '', activeTab = '', touched = false, lastSort = '';
   let ready = false, failed = false;
   const enabled = () => ready && !failed && mq.matches;
   const value = v => String(v ?? '').trim();
   const idOf = d => value(d['관리번호']);
   const modelOf = d => value(d['모델명']) || '모델명 없음';
-  const money = v => masked ? '••••••' : fmt(v);
+  const money = v => ysHide(fmt(v));
   const show = (id,v) => { byId(id).textContent = v; };
   const colors = [
     [/블랙|검정|흑|black/i,'#343944'],[/화이트|흰색|white/i,'#fcfcfa'],[/크림|cream/i,'#eee8d8'],
@@ -191,6 +191,7 @@
       if (on) tr.lastElementChild.insertAdjacentHTML('beforeend', icon('go',17));
       else tr.lastElementChild.querySelector('svg')?.remove();
     }
+    touched = true;
     if (picked !== i) {
       set(picked,false);
       picked = i;
@@ -241,12 +242,16 @@
   let todayYear = '';
   function draw(data, totalCost, monthSold) {
     if (!enabled()) return false;
-    const key = JSON.stringify([stockFilter,mobileQuery.value,currentSort]);
-    const changed = lastFilter !== key;
+    const key = JSON.stringify([stockFilter,mobileQuery.value]);
+    const refiltered = lastFilter !== key, changed = refiltered || lastSort !== currentSort;
     lastFilter = key;
+    lastSort = currentSort;
     records = data;
     const index = selectedId ? records.findIndex(d=>idOf(d)===selectedId) : -1;
-    picked = records.length ? (changed || index<0 ? 0 : index) : -1;
+    // #599: 정렬이 바뀌어도 보던 기기를 관리번호로 유지. 직접 고른 기기는 검색·필터 뒤에도 목록에 있으면 유지
+    const keep = index>=0 && (!refiltered || touched);
+    if (!keep) touched = false;
+    picked = records.length ? (keep ? index : 0) : -1;
     selectedId = picked < 0 ? '' : idOf(records[picked]);
     const count = records.length;
     const now = today();
@@ -260,12 +265,12 @@
     show('yd-count',count+'대');
     show('yd-brands',['삼성','애플','기타'].map((name,i)=>brands[i]?name+' '+brands[i]:'').filter(Boolean).join('  ·  '));
     show('yd-cost', money(totalCost));
-    show('yd-average',count && !masked?'대당 평균 '+fmt(Math.round(totalCost/count)):'');
+    show('yd-average',count && !ysMasked?'대당 평균 '+fmt(Math.round(totalCost/count)):'');
     show('yd-sales',monthSold+'대');
     show('yd-period',Number(now.slice(5,7))+'월 1일 ~ '+Number(now.slice(8,10))+'일');
     const privacy = byId('yd-privacy');
-    privacy.setAttribute('aria-pressed',String(masked));
-    privacy.title = masked?'재고 화면 금액 표시':'재고 화면 금액 숨기기';
+    privacy.setAttribute('aria-pressed',String(ysMasked));
+    privacy.title = ysMasked?'재고 화면 금액 표시':'재고 화면 금액 숨기기';
     privacy.setAttribute('aria-label',privacy.title);
     if (query.value !== mobileQuery.value) query.value = mobileQuery.value;
     for (const b of panel.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed',String(b.dataset.filter===stockFilter));
@@ -279,6 +284,7 @@
     table.innerHTML = records.map(row).join('');
     byId('yd-empty').hidden = !!count;
     scroll.scrollTop = changed ? 0 : prevTop;
+    if (changed && touched) table.rows[picked].scrollIntoView({block:'nearest',inline:'nearest'});
     if (focused && picked>=0) table.rows[picked].querySelector('button').focus({preventScroll:true});
     details();
     stock.classList.add('yd-ready');
@@ -303,7 +309,7 @@
     const k = b.dataset.sort;
     syncSort(currentSort === k+'_desc' ? k+'_asc' : k+'_desc');
   };
-  byId('yd-privacy').onclick = () => { masked = !masked; renderStock(); };
+  byId('yd-privacy').onclick = () => ysSetMasked(!ysMasked);
   byId('yd-month').onclick = () => ysQuick('month',true);
   byId('yd-logo').onclick = () => document.querySelector('.app-header .brand-title').click();
   byId('yd-time').onclick = () => byId('header-data-date').click();

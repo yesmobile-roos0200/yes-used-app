@@ -50,7 +50,7 @@
     function render() {
       const k = q.value.trim().toLowerCase();
       const rows = stock.filter(x => !k || [x['모델명'], x['브랜드'], x['색상'], x['용량'], x['관리번호']].join(' ').toLowerCase().includes(k));
-      list.innerHTML=rows.map(x=>'<button type="button" class="ex-it'+(pick===x?' on':'')+'" data-id="'+escapeHtml(String(x['관리번호']))+'"><span>'+escapeHtml([x['모델명'],x['용량'],x['색상'],'#'+ysSuffix(x,stock)].filter(Boolean).join(' '))+'</span><span>'+won(x['매입가'])+'</span></button>').join('')||'검색 결과 없음';
+      list.innerHTML=rows.map(x=>'<button type="button" class="ex-it'+(pick===x?' on':'')+'" data-id="'+escapeHtml(String(x['관리번호']))+'"><span>'+escapeHtml([x['모델명'],x['용량'],x['색상'],'#'+ysSuffix(x,stock)].filter(Boolean).join(' '))+'</span><span>'+ysHide(won(x['매입가']))+'</span></button>').join('')||'검색 결과 없음';
       upd();
     }
     function upd() {
@@ -58,7 +58,7 @@
       if (diffEl.value !== (v ? Number(v).toLocaleString('ko-KR') : '')) diffEl.value = v ? Number(v).toLocaleString('ko-KR') : '';
       const price = Number(back['판매가'] || 0) + diff();
       const m=price-Number(pick?.['매입가']||0);
-      sum.innerHTML=pick?'기존 판매가 '+won(back['판매가'])+' · 차액 '+ysSigned(diff())+'<br>'+escapeHtml(pick['모델명']||'')+' 판매가 '+won(price)+'<br>새 기기 마진 <b style="color:'+ysTone(m)+'">'+ysSigned(m)+'</b> · 기존 마진 환수 반영 시 '+ysSigned(m-Number(back['판매가'])+Number(back['매입가'])):'';
+      sum.innerHTML=pick?'기존 판매가 '+won(back['판매가'])+' · 차액 '+ysSigned(diff())+'<br>'+escapeHtml(pick['모델명']||'')+' 판매가 '+won(price)+'<br>새 기기 마진 <b style="color:'+(ysMasked?'inherit':ysTone(m))+'">'+ysHide(ysSigned(m))+'</b> · 기존 마진 환수 반영 시 '+ysHide(ysSigned(m-Number(back['판매가'])+Number(back['매입가']))):'';
       save.disabled = !pick || price <= 0;
     }
     list.onclick = e => { const it = e.target.closest('.ex-it'); if (!it) return; pick = stock.find(x => x['관리번호'] === it.dataset.id); render(); };
