@@ -13920,15 +13920,55 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 #app #screen-sold .search-box::placeholder{font-size:40px!important;color:#718097!important}
 #app #screen-sold #ys-when{display:flex;align-items:center;gap:14px;margin:0 0 16px}
 #app #screen-sold #ys-when #ys-period{flex:1!important;display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:10px!important;margin:0!important;padding:0!important}
-#app #screen-sold #ys-when #ys-period button{height:80px!important;font-size:30px!important;padding:0 4px!important;white-space:nowrap!important}
+#app #screen-sold #ys-when #ys-period button{height:var(--ys-chip-h)!important;font-size:var(--ys-chip-fs)!important;padding:0 4px!important;white-space:nowrap!important}
 #app #screen-sold #ys-when .profit-top{flex:none!important;display:flex!important;align-items:center!important;gap:6px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;width:auto!important}
 #app #screen-sold #ys-when .profit-top.ys-nomonth{display:none!important}
-#app #screen-sold #ys-when .month-label{min-width:84px!important;text-align:center!important;font-size:32px!important;font-weight:850!important;color:#142947!important}
-#app #screen-sold #ys-when .month-btn{width:110px!important;height:80px!important;border-radius:19px!important;font-size:52px!important;box-shadow:none!important}
+#app #screen-sold #ys-when .month-label{min-width:84px!important;text-align:center!important;font-size:32px!important;font-weight:700!important;color:#142947!important}
+#app #screen-sold #ys-when .month-btn{width:110px!important;height:var(--ys-chip-h)!important;border-radius:var(--ys-chip-r)!important;font-size:52px!important;box-shadow:none!important}
 #app #screen-sold .sold-filter-controls{display:flex!important;align-items:center!important;gap:12px!important;margin:0 0 4px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 #app #screen-sold .sold-filter-title{display:none!important}
 #app #screen-sold #sort-sold{flex:none!important;width:auto!important;height:76px!important;padding:0 64px 0 26px!important;border:0!important;border-radius:18px!important;background:#f2f5f9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a97a8' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 22px center/28px!important;box-shadow:none!important;-webkit-appearance:none!important;appearance:none!important;font-size:30px!important;font-weight:650!important;color:#41546d!important}
 #app #screen-sold.ysv-on #sort-sold{background-color:#fff!important;color:#142947!important;box-shadow:inset 0 0 0 3px #ff914a!important}
+/* ===== 12-29 종훈 "크기가 제각각, 재고 기준으로 다 맞춰줘": 폰 화면 공통 크기 (재고 실측값) =====
+   요약 카드 · 검색창 · 칩 · 기간 줄 · 목록 줄을 아래 변수 하나로 맞춤. 새 화면도 이 변수를 쓰면 안 어긋남. PC(ys-wide)는 각 desktop 파일이 이 칸들을 숨김. */
+:root{--ys-card-line:#f3e8df;--ys-kpi-label:#586b84;--ys-kpi-val:#142947;--ys-kpi-min:181px;
+ --ys-chip-h:76px;--ys-chip-r:18px;--ys-chip-fs:30px;--ys-chip-fw:650;--ys-chip-bg:#f2f5f9;--ys-chip-fg:#41546d;--ys-on:#ff914a;
+ --ys-find-h:122px;--ys-find-fs:40px;--ys-find-fw:500;--ys-find-ph:#718097;
+ --ys-row-title:38px;--ys-row-price:37px;--ys-row-fw:700;--ys-row-sub:29px;--ys-row-subfg:#62738a;--ys-green:#15803d}
+html:not(.ys-wide) #app :is(#screen-sold,#screen-profit,#screen-stats,#screen-all){padding-left:0!important;padding-right:0!important}
+/* 요약 카드: 흰 카드 하나, 칸 사이 선, 라벨 29/600 위 · 숫자 41/700 아래 */
+html:not(.ys-wide) #app :is(#by-top .by-kpi,#stats-sold,#stats-profit-month .stats-bar,.u2v .u2-kpis,.u2v .u2-grid){display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;grid-template-columns:none!important;gap:0!important;min-height:var(--ys-kpi-min)!important;padding:26px 0!important;margin:0 0 23px!important;border:0!important;border-radius:28px!important;background:#fff!important;box-shadow:inset 0 0 0 2px var(--ys-card-line)!important;align-items:center!important}
+html:not(.ys-wide) #app :is(#stats-profit-month){padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html:not(.ys-wide) #app :is(#stats-sold .sales-stat,#stats-profit-month .stat-card,.u2v .u2-kpi,.u2v .u2-mini,#by-top .by-kpi>div){display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:0!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:center!important}
+html:not(.ys-wide) body #app #screen-profit #stats-profit-month .stat-card{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:0 8px!important;margin:0!important;min-height:0!important}
+html:not(.ys-wide) body #app #screen-profit #stats-profit-month .stat-card+.stat-card{border-left:2px solid #eeeae6!important}
+html:not(.ys-wide) body #app #screen-profit #stats-profit-month .stat-label{order:-1!important}
+html:not(.ys-wide) #app :is(#stats-sold .sales-stat,#stats-profit-month .stat-card,.u2v .u2-kpi,.u2v .u2-mini,#by-top .by-kpi>div)+:is(*){border-left:2px solid #eeeae6!important}
+html:not(.ys-wide) #app :is(#stats-sold .sales-stat-label,#stats-profit-month .stat-label,.u2v .u2-kpi span,.u2v .u2-mini span,#by-top .by-kpi span){font-size:29px!important;font-weight:600!important;color:var(--ys-kpi-label)!important;letter-spacing:0!important;line-height:1.25!important}
+html:not(.ys-wide) #app :is(#stats-sold .sales-stat-value,#stats-profit-month .stat-val,.u2v .u2-kpi b,.u2v .u2-mini b,#by-top .by-kpi b){font-size:41px!important;font-weight:700!important;letter-spacing:-1.4px!important;line-height:1.45!important;color:var(--ys-kpi-val)!important}
+html:not(.ys-wide) #app :is(#stats-sold .sales-stat-value.pos,#stats-sold .sales-stat-value.margin.pos,.u2v .u2-kpi.green b,#stats-profit-month .stat-card:last-child .stat-val){color:var(--ys-green)!important}
+html:not(.ys-wide) #app :is(#stats-sold .sales-stat-value.neg,.u2v .u2-kpi.red b){color:#E5484D!important}
+/* 검색창 */
+html:not(.ys-wide) #app :is(#screen-sold .search-wrap,#by .by-find){height:auto!important;border:2px solid #e4e5e8!important;border-radius:32px!important;padding:0 34px!important;gap:26px!important;background:#fff!important;box-shadow:none!important}
+html:not(.ys-wide) #app :is(#search-sold,#by-q,#search-stock){height:var(--ys-find-h)!important;font-size:var(--ys-find-fs)!important;font-weight:var(--ys-find-fw)!important;letter-spacing:0!important;color:#152944!important}
+html:not(.ys-wide) #app :is(#search-sold,#by-q,#search-stock)::placeholder{font-size:var(--ys-find-fs)!important;font-weight:var(--ys-find-fw)!important;letter-spacing:0!important;color:var(--ys-find-ph)!important}
+/* 칩(산 곳 · 정렬 · 손익 보기) = 재고 필터 칩 */
+html:not(.ys-wide) #app :is(#by .by-src button,#sort-sold,#screen-profit .profit-seg .seg-btn){height:var(--ys-chip-h)!important;min-height:0!important;line-height:normal!important;box-sizing:border-box!important;border:0!important;border-radius:var(--ys-chip-r)!important;background-color:var(--ys-chip-bg)!important;color:var(--ys-chip-fg)!important;font-size:var(--ys-chip-fs)!important;font-weight:var(--ys-chip-fw)!important;letter-spacing:0!important;box-shadow:none!important}
+html:not(.ys-wide) #app :is(#by .by-src button[aria-pressed=true],#screen-sold.ysv-on #sort-sold,#screen-profit .profit-seg .seg-btn.active){background-color:#fff!important;color:#142947!important;box-shadow:inset 0 0 0 3px var(--ys-on)!important}
+html:not(.ys-wide) #app #screen-profit .profit-seg{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:12px!important;height:auto!important;margin:0 0 20px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+/* 기간 버튼(오늘·이번 주·이번 달·전체) */
+html:not(.ys-wide) #app :is(#by .by-seg button,#ys-period button){height:var(--ys-chip-h)!important;border:1px solid #dce1e7!important;border-radius:var(--ys-chip-r)!important;background:#fff!important;color:var(--ys-chip-fg)!important;font-size:var(--ys-chip-fs)!important;font-weight:var(--ys-chip-fw)!important;letter-spacing:0!important}
+html:not(.ys-wide) #app :is(#by .by-seg button[aria-pressed=true],#ys-period button.chosen){border-color:transparent!important;color:#142947!important;box-shadow:inset 0 0 0 3px var(--ys-on)!important}
+/* 달 넘기기: 매입·판매·손익 같은 크기 */
+html:not(.ys-wide) #app :is(#by .by-when .by-month button,#ys-when .month-btn,#screen-profit .profit-top .month-btn){width:110px!important;height:var(--ys-chip-h)!important;border:1px solid #dce1e7!important;border-radius:var(--ys-chip-r)!important;background:#fff!important;font-size:52px!important;box-shadow:none!important}
+html:not(.ys-wide) #app :is(#by .by-when .by-month span,#sold-month-label,#profit-month-label){font-size:32px!important;font-weight:700!important;letter-spacing:-.5px!important;color:#142947!important}
+html:not(.ys-wide) #app #screen-profit .profit-top{height:auto!important;min-height:0!important;margin:0 0 16px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:24px!important}
+/* 목록 줄: 모델명 38/700 · 금액 37/700 · 아래 줄 29/400 */
+html:not(.ys-wide) #app :is(#list-sold .sale-row-model,#ysv-ret-list .sale-row-model,#by .by-row strong){font-size:var(--ys-row-title)!important;font-weight:var(--ys-row-fw)!important;letter-spacing:-1.15px!important;color:#142947!important}
+html:not(.ys-wide) #app :is(#list-sold .sale-row-price,#ysv-ret-list .sale-row-price,#by .by-row>span>b){font-size:var(--ys-row-price)!important;font-weight:var(--ys-row-fw)!important;letter-spacing:-1.15px!important;color:#142947!important}
+html:not(.ys-wide) #app :is(#list-sold .sale-row-key,#list-sold .sale-row-val,#ysv-ret-list .sale-row-key,#ysv-ret-list .sale-row-val,#by .by-row em,#by .by-row i){font-size:var(--ys-row-sub)!important;font-weight:400!important;letter-spacing:0!important}
+html:not(.ys-wide) #app :is(#list-sold .sale-row-key,#list-sold .sale-row-val,#ysv-ret-list .sale-row-key,#ysv-ret-list .sale-row-val,#by .by-row em){color:var(--ys-row-subfg)!important}
+html:not(.ys-wide) #app #list-sold .sale-row-margin{font-size:var(--ys-row-sub)!important;font-weight:650!important}
 </style>
 <script>
 /* PC layout only. Keep the 980-unit mobile viewport and native renderer as fallback. */
