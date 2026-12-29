@@ -25,7 +25,6 @@
     edit:'M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5',
     note:'M6 3h12q2 0 2 2v10l-6 6H6q-2 0-2-2V5q0-2 2-2zM14 21v-6h6M8 8h8M8 12h4',
     eye:'M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
     close:'M6 6l12 12M18 6 6 18',
     arrow:'M12 4v16M6 14l6 6 6-6'
   };
@@ -47,7 +46,6 @@
   panel.innerHTML = `<section class="yd-card yd-kpis" aria-label="재고 요약">
     <div><i>${icon('stock',26)}</i><div><span id="yd-scope">현재 재고</span><div><strong id="yd-count" aria-live="polite">–</strong><small id="yd-brands"></small></div></div></div>
     <div><i>${icon('wallet',26)}</i><div><button id="yd-privacy" aria-pressed="false">재고 원가 ${icon('eye',18)}</button><div><strong id="yd-cost">–</strong><small id="yd-average"></small></div></div></div>
-    <button id="yd-long" aria-pressed="false"><i>${icon('clock',26)}</i><div><span>60일 이상</span><div><strong id="yd-long-count">–</strong><small id="yd-long-cost"></small></div></div></button>
     <button id="yd-month"><i>${icon('sold',26)}</i><div><span>이달 판매 ${icon('go',15)}</span><div><strong id="yd-sales">–</strong><small id="yd-period"></small></div></div></button>
   </section>
   <div class="yd-work">
@@ -381,8 +379,8 @@
     touched = true;
     showForm('sell','판매 처리',
       '<div class="yd-target"></div>'
-      + priceField('판매가')
-      + '<div class="yd-margin" aria-live="polite"><span>예상 마진</span><strong></strong></div>'
+      + '<div class="yd-price">'+priceField('판매가')
+      + '<div class="yd-margin" aria-live="polite"><span>예상 마진</span><strong></strong></div></div>'
       + '<div class="yd-pair">'
       + field('판매일','<input name="date" type="date">','wide')
       + field('판매처','<select name="buyer">'+options(['','매장','당근','중고나라','번개장터','지인','도매','기타'])+'</select>')
@@ -531,10 +529,6 @@
     show('yd-brands',['삼성','애플','기타'].map((name,i)=>brands[i]?name+' '+brands[i]:'').filter(Boolean).join('  ·  '));
     show('yd-cost', money(totalCost));
     show('yd-average',count && !ysMasked?'대당 평균 '+fmt(Math.round(totalCost/count)):'');
-    const old = allData.filter(d => d['판매상태']==='재고중' && calcDays(d['입고일']) >= 60);
-    show('yd-long-count',old.length+'대');
-    show('yd-long-cost','묶인 원가 '+ysHide(fmtShort(old.reduce((s,d)=>s+num(d['매입가']),0))));
-    byId('yd-long').setAttribute('aria-pressed',String(stockFilter==='long'));
     show('yd-sales',monthSold+'대');
     show('yd-period',Number(now.slice(5,7))+'월 1일 ~ '+Number(now.slice(8,10))+'일');
     const privacy = byId('yd-privacy');
@@ -580,11 +574,6 @@
     syncSort(currentSort === k+'_desc' ? k+'_asc' : k+'_desc');
   };
   byId('yd-privacy').onclick = () => ysSetMasked(!ysMasked);
-  byId('yd-long').onclick = () => {
-    const on = stockFilter !== 'long';
-    if (on) mobileQuery.value = query.value = '';
-    setStockFilter(on ? 'long' : 'all');
-  };
   byId('yd-month').onclick = () => ysQuick('month',true);
   byId('yd-logo').onclick = () => document.querySelector('.app-header .brand-title').click();
   byId('yd-time').onclick = () => byId('header-data-date').click();
@@ -662,7 +651,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'stock-desktop.css?v=20261229-4';
+  css.href = 'stock-desktop.css?v=20261229-5';
   css.onload = () => {
     ready = true;
     mq.addEventListener('change', applyLayout);

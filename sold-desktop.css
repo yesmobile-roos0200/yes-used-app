@@ -47,7 +47,7 @@ html.ys-wide #app #screen-sold.sd-ready>:not(#sd) {display:none!important}
 .sd-kpis strong {font-size:clamp(22px,2vw,30px);color:var(--yd-navy);letter-spacing:-.036em;line-height:1.32}
 .sd-kpis small {font-size:14px;white-space:pre;color:var(--yd-gray);margin-left:clamp(12px,1.2vw,22px)}
 
-.sd-work {display:grid;gap:var(--yd-gap);grid-template-columns:minmax(0,1fr) clamp(300px,25vw,410px);grid-template-rows:minmax(0,1fr);min-height:0}
+.sd-work {display:grid;gap:var(--yd-gap);grid-template-columns:minmax(0,1fr) min(35%,566px);grid-template-rows:minmax(0,1fr);min-height:0}
 .sd-main {min-width:0;display:flex;flex-direction:column}
 .sd-tools {display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;padding:clamp(11px,1.7vh,17px) clamp(14px,1.4vw,22px)}
 .sd-tabs {display:flex;gap:7px}

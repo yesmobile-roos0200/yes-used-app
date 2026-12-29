@@ -72,7 +72,7 @@ html.ys-wide #ys-pending button {padding:5px 12px}
 #yd-privacy[aria-pressed=true] svg {opacity:.45}
 .yd-kpis strong,.yd-buy strong {font-size:clamp(22px,2vw,30px);color:var(--yd-navy);letter-spacing:-.036em;line-height:1.32}
 .yd-kpis small {font-size:14px;white-space:pre;color:var(--yd-gray);margin-left:clamp(14px,1.35vw,24px)}
-.yd-work {display:grid;gap:var(--yd-gap);grid-template-columns:minmax(0,1fr) clamp(323px,26vw,426px);grid-template-rows:minmax(0,1fr);min-height:0}
+.yd-work {display:grid;gap:var(--yd-gap);grid-template-columns:minmax(0,1fr) min(35%,566px);grid-template-rows:minmax(0,1fr);min-height:0}
 .yd-main {min-width:0;display:flex;flex-direction:column}
 .yd-tools,.yd-tools label,.yd-filters {display:flex;align-items:center}
 .yd-tools {padding:clamp(13px,2vh,20px) clamp(14px,1.4vw,22px);gap:clamp(14px,1.5vw,30px);flex:none}
@@ -172,6 +172,7 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   html.ys-wide #app .u2v>.u2-title {break-after:avoid}
   html.ys-wide #app .u2v>div {break-inside:avoid}
 }
+@media(max-width:1500px) {.yd-tools kbd {display:none}}
 @media(max-width:1370px) {
   .yd-kpis {grid-template-columns:1.05fr 1.18fr .85fr}
   .yd-kpis small {font-size:13px}
@@ -190,7 +191,7 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-kpis small {display:block;margin:1px 0 0}
   .yd-kpis strong {font-size:22px}
   .yd-kpis {min-height:92px}
-  .yd-work {grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+  .yd-work {grid-template-columns:minmax(0,1fr) 37%;gap:14px}
   .yd-tools {gap:8px;padding:12px}
   .yd-filters {gap:4px}
   #yd-stock .yd-filters button,#yd-stock #yd-order {font-size:14px;padding-left:9px;padding-right:9px}
@@ -199,6 +200,10 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   #yd-stock td,#yd-stock th {padding-inline:4px}
   .yd-device {gap:11px;font-size:14px}
   #yd-stock .yd-actions button {font-size:15px}
+}
+@media(max-width:1160px) {
+  .yd-tools {display:grid;grid-template-columns:1fr auto}
+  .yd-tools label {grid-column:1/-1}
 }
 @media(max-width:1080px) {
   html.ys-wide {--yd-pad:16px}
@@ -209,9 +214,7 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
 @media(max-width:959px) {
   #yd-header nav svg,#yd-header #yd-time,.yd-kpis i {display:none}
   #yd-header nav {gap:8px}
-  .yd-work {grid-template-columns:minmax(0,1fr) 265px}
-  .yd-tools {display:grid;grid-template-columns:1fr auto}
-  .yd-tools label {grid-column:1/-1;height:35px}
+  .yd-tools label {height:35px}
   #yd-stock .yd-filters button,#yd-stock #yd-order {height:34px}
   .yd-sort svg {top:9px}
   #yd-side {--inset:13px}
@@ -269,12 +272,10 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
 #yd-stock td button small {font-size:13px;color:var(--yd-gray);line-height:1.25}
 #yd-stock tbody .yd-current td:first-child {box-shadow:inset 4px 0 var(--yd-accent)}
 #yd-stock tbody .yd-selling td:nth-child(2) b::after {content:'판매 처리 중';margin-left:8px;padding:2px 7px;border-radius:6px;background:var(--yd-navy);color:#fff;font-size:12px}
-/* 요약 4칸 */
-.yd-kpis {grid-template-columns:1.15fr 1.15fr 1fr .95fr}
+/* 요약 3칸 */
+.yd-kpis {grid-template-columns:1.1fr 1.15fr .95fr}
 #yd-stock .yd-kpis>:is(div,button) {align-self:stretch;padding-block:8px}
 .yd-kpis small {display:block;margin:0}
-.yd-kpis #yd-long i {background:#fff2e7;color:#bc5d24}
-#yd-stock #yd-long[aria-pressed=true] {background:#fff7ef;box-shadow:inset 0 -3px var(--yd-accent)}
 /* 입고·판매 입력칸 */
 #yd-form {display:flex;flex-direction:column;min-width:0;min-height:0;--inset:clamp(16px,1.7vw,26px)}
 #yd-form form {display:flex;flex-direction:column;min-height:0;flex:1}
@@ -318,8 +319,19 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
 .yd-target small {font-size:12px}
 .yd-margin {display:flex;align-items:baseline;justify-content:space-between;margin:0 0 12px;padding:6px 14px;border-radius:10px;background:#f4f7fa}
 .yd-margin strong {font-size:22px;font-weight:800;color:var(--yd-navy);letter-spacing:-.03em}
+.yd-pair .yd-field:nth-last-child(-n+2) {margin-bottom:0}
+/* 넓은 칸: 판매가와 예상 마진을 나란히, 매입처는 한 줄 */
+@media(min-width:1211px) {
+  .yd-price {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .yd-price .yd-field {position:relative}
+  .yd-price output {position:absolute;top:0;right:2px;font-size:14px}
+  .yd-price .yd-margin {display:flex;flex-direction:column;align-items:stretch;margin-bottom:15px;padding:0;background:none}
+  .yd-price .yd-margin span {margin-bottom:6px;font-size:14px;font-weight:600;color:var(--yd-gray)}
+  .yd-price .yd-margin strong {flex:1;display:flex;align-items:center;justify-content:flex-end;padding:0 12px;border-radius:9px;background:#f4f7fa;white-space:nowrap}
+  .three .yd-chips {grid-template-columns:repeat(6,1fr)}
+}
+@media(min-width:1211px) and (max-height:820px) {.yd-price .yd-margin {margin-bottom:11px}}
 @media(max-width:1210px) {
-  .yd-kpis {grid-template-columns:1.2fr 1.15fr 1.05fr .95fr}
   #yd-stock .yd-kpis>:is(div,button) {padding-inline:12px;gap:9px}
   .yd-kpis i {width:34px;height:34px;border-radius:10px}
   #yd-stock :is(td,th):nth-child(1) {width:52px;padding-left:10px}
@@ -338,4 +350,6 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-field {margin-bottom:11px}
   #yd-form .yd-field :is(input:not([type=radio]),select) {height:40px}
 }
-@media(max-height:690px) {.yd-kpis #yd-long-cost {display:block}}
+/* 세로로 긴 화면(세로 모니터): 버튼을 맨 아래가 아니라 내용 바로 아래에 붙임. 내용이 길면 아래 고정 그대로 */
+@media(min-height:1100px) {:is(#yd-side,#yd-form) .yd-body {flex:0 1 auto}}
+@media(min-height:821px) and (max-height:960px) {.yd-device {padding-top:14px} .yd-model {width:88px} .yd-buy {padding:12px 0} #yd-stock dl {row-gap:7px;margin:13px 0}}

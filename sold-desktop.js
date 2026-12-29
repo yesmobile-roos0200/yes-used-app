@@ -415,7 +415,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'sold-desktop.css?v=20261228-1';
+  css.href = 'sold-desktop.css?v=20261229-1';
   css.onload = () => { ready = true; sync(); if (active()) renderSold(); };
   document.head.append(css);
 })();
