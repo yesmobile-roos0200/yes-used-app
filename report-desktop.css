@@ -79,7 +79,7 @@ html.ys-wide #app :is(#screen-profit,#screen-stats).rd-ready>:not(.rd),html.ys-w
 .rd-grid .rd-scroll {max-height:495px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ccd5df transparent}
 .rd-grid th {position:sticky;top:0;z-index:1}
 .rd-grid td:first-child {position:relative;width:38%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:650;color:var(--yd-navy)}
-.rd-grid td button {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rd-grid td button {display:block;max-width:100%;text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25;padding:1px 0}
 .rd-bar {position:absolute;left:clamp(14px,1.5vw,24px);right:10px;bottom:4px;height:3px;border-radius:2px;background:#eef2f6}
 .rd-bar i {display:block;height:100%;border-radius:2px;background:#8fb0d4}
 .rd mark {padding:2px 8px;border-radius:6px;background:#fdecec;color:#b3262e;font-size:13px;font-weight:650}

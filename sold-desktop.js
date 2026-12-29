@@ -127,7 +127,7 @@
   }
 
   // ── 표 ──
-  const modelCell = (label, extra = '') => `<td><button type="button" tabindex="-1" aria-controls="sd-side">${label}</button>${extra}</td>`;
+  const modelCell = (label, extra = '') => `<td><button type="button" tabindex="-1" aria-controls="sd-side">${label.replace(/(?=[(_])/g,'<wbr>')}</button>${extra}</td>`;
   function rowHtml(r, i) {
     let cells, cls = '';
     if (r.kind === 'sale') {
@@ -415,7 +415,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'sold-desktop.css?v=20261229-1';
+  css.href = 'sold-desktop.css?v=20261229-2';
   css.onload = () => { ready = true; sync(); if (active()) renderSold(); };
   document.head.append(css);
 })();

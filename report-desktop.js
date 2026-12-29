@@ -153,7 +153,7 @@
   const {modelId, restock} = API;
   const card = (title,sub,body,extra='') => '<section class="yd-card rd-card"><div class="rd-head"><h2>'+title+(sub?'<small>'+sub+'</small>':'')+'</h2>'+extra+'</div><div class="rd-scroll">'+body+'</div></section>';
   const table = (heads,rows,none) => rows.length ? '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>' : '<p class="rd-none">'+none+'</p>';
-  const tr = (cells,x) => '<tr'+(x?' data-id="'+html(value(x['관리번호']))+'"':'')+'>'+cells.map((c,i)=>'<td>'+(i===0&&x?'<button type="button">'+c+'</button>':c)+'</td>').join('')+'</tr>';
+  const tr = (cells,x) => '<tr'+(x?' data-id="'+html(value(x['관리번호']))+'"':'')+'>'+cells.map((c,i)=>'<td>'+(i===0&&x?'<button type="button">'+c.replace(/(?=[(_])/g,'<wbr>')+'</button>':c)+'</td>').join('')+'</tr>';
   function drawStats(D) {
     const end = today(), start = period==='all' ? '' : period==='year' ? end.slice(0,4)+'-01-01' : dayBefore(+period-1), label = PERIODS.find(([k])=>k===period)[1]+' · 반품 제외';
     const done = (D.items||[]).filter(x=>x['판매상태']==='판매완료' && !x._returned && value(x['판매일'])<=end);
@@ -255,7 +255,7 @@
   new ResizeObserver(() => { if (active()==='profit' && book && pPanel.clientWidth !== width) { width = pPanel.clientWidth; drawProfit(); } }).observe(pPanel);
   window.ysReportDesktop = {book:() => book};
   const css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-2';
+  css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-3';
   css.onload = () => { ready = true; was = root.classList.contains('ys-wide'); layout(); };
   document.head.append(css);
 })();
