@@ -15,6 +15,24 @@
     fit(); window.addEventListener('orientationchange', function(){ setTimeout(fit, 300); }); })();
   </script>
   <!-- 새 앱: 지금 앱(Apps Script)은 바깥 페이지에 viewport가 없어 폰에서 980px 폭으로 그려진 뒤 축소돼 보임. 같은 크기로 보이게 980 고정 (종훈 폰 비교 12/1) -->
+  <script>
+  /* 12/29 PC 접속 때 폰 화면이 잠깐 보이던 것(종훈): PC면 PC 화면이 준비될 때까지 가려 두고 파일을 미리 받는다.
+     조건은 맨 아래 ysStockWide와 같다. 준비가 안 되면 2.5초 뒤 그냥 보여 준다. 폰은 해당 없음. */
+  (function(){
+    if (!matchMedia('(min-width: 1000px), (min-width: 760px) and (hover: hover) and (pointer: fine)').matches) return;
+    var root = document.documentElement, style = document.createElement('style');
+    style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
+    document.head.appendChild(style);
+    root.classList.add('ys-boot');
+    [['script','stock-desktop.js?v=20261228-3'],['style','stock-desktop.css?v=20261228-3'],['script','sold-desktop.js?v=20261228-1'],['style','sold-desktop.css?v=20261228-1']].forEach(function(f){
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
+    });
+    var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
+    function show(){ watch.disconnect(); clearTimeout(timer); root.classList.remove('ys-boot'); }
+    var timer = setTimeout(show, 2500);
+    watch.observe(root, {attributes:true, attributeFilter:['class']});
+  })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#ffffff">
