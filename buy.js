@@ -129,12 +129,13 @@
     const s = state(r);
     return s.label === '판매됨' ? '판매됨 <b class="'+(ysMasked ? '' : pos(s.value))+'">'+gain(s.value)+'</b>' : html(s.label)+(s.days == null ? '' : ' '+s.days+'일');
   }
+  const title = r => [shown(r.d['브랜드']), shown(r.d['모델명']) || '모델명 없음'].filter(Boolean).join(' ');
   function buyRow(r,i) {
-    return '<button type="button" class="by-row" data-i="'+i+'"><span><strong>'+html(shown(r.d['모델명']) || '모델명 없음')+'</strong><b>'+money(r.cost)+'</b></span><span><em>'+html([r.src,spec(r),memo(r)].filter(Boolean).join(' · '))+'</em><i>'+stateHtml(r)+'</i></span></button>';
+    return '<button type="button" class="by-row" data-i="'+i+'"><span><strong>'+html(title(r))+'</strong><b>'+money(r.cost)+'</b></span><span><em>'+html([r.src,spec(r),memo(r)].filter(Boolean).join(' · '))+'</em><i>'+stateHtml(r)+'</i></span></button>';
   }
   function tradeRow(r,i) {
     const when = r.sold ? md(r.day)+' 삼 → '+md(r.soldDay)+' 팖' : md(r.day)+' 삼';
-    return '<button type="button" class="by-row" data-i="'+i+'"><span><strong>'+html(shown(r.d['모델명']) || '모델명 없음')+'</strong><b>'+money(r.cost)+(r.sold ? ' → '+money(r.price) : '')+'</b></span><span><em>'+html([when,spec(r),memo(r)].filter(Boolean).join(' · '))+'</em><i>'+(r.sold ? '<b class="'+(ysMasked ? '' : pos(r.margin))+'">'+gain(r.margin)+'</b>'+(r.days == null ? '' : ' · '+r.days+'일') : html(r.status)+(r.days == null ? '' : ' '+r.days+'일'))+'</i></span></button>';
+    return '<button type="button" class="by-row" data-i="'+i+'"><span><strong>'+html(title(r))+'</strong><b>'+money(r.cost)+(r.sold ? ' → '+money(r.price) : '')+'</b></span><span><em>'+html([when,spec(r),memo(r)].filter(Boolean).join(' · '))+'</em><i>'+(r.sold ? '<b class="'+(ysMasked ? '' : pos(r.margin))+'">'+gain(r.margin)+'</b>'+(r.days == null ? '' : ' · '+r.days+'일') : html(r.status)+(r.days == null ? '' : ' '+r.days+'일'))+'</i></span></button>';
   }
   const more = n => n > S.limit ? '<button type="button" class="by-more" data-act="more">'+(n-S.limit)+'건 더 보기</button>' : '';
   function historyHtml() {
@@ -149,15 +150,14 @@
     return out;
   }
   function listHtml() {
-    const m = model(), now = ysMonth(), monthly = S.period === 'month', gap = m.soldAmount-m.amount;
+    const m = model(), now = ysMonth(), monthly = S.period === 'month';
     const rows = shownRows = m.rows.slice(0,S.limit), days = new Map();
     rows.forEach((r,i) => { if (!days.has(r.day)) days.set(r.day,[]); days.get(r.day).push(i); });
     return '<div class="by-seg">'+PERIODS.map(([k,v]) => chip('period',k,v,null,S.period === k && (!monthly || +S.month === +now))).join('')+'</div>'
       + (monthly ? '<div class="by-month"><button type="button" data-act="step" data-v="-1" aria-label="이전 달">‹</button><span>'+S.month.getFullYear()+'년 '+(S.month.getMonth()+1)+'월</span><button type="button" data-act="step" data-v="1" aria-label="다음 달"'+(+S.month >= +now ? ' disabled' : '')+'>›</button></div>' : '')
-      + '<div class="by-kpi"><div><span>매입</span><b>'+m.count+'대</b></div><div><span>매입금액</span><b>'+money(m.amount)+'</b></div></div>'
-      + '<p class="by-compare">'+periodName()+' 판매금액 '+money(m.soldAmount)+' · '+(gap ? '매입보다 '+ysHide(fmt(Math.abs(gap)))+(gap > 0 ? ' 많음' : ' 적음') : '매입과 같음')+'</p>'
-      + '<div class="by-src">'+[{name:'',count:m.count,amount:m.amount},...m.sources].map(s => '<button type="button" data-act="src" data-v="'+s.name+'" aria-pressed="'+(!S.out && S.src === s.name)+'"><span>'+(s.name || '전체')+'</span><b>'+s.count+'대</b><small>'+short(s.amount)+'</small></button>').join('')+'</div>'
-      + '<div class="by-title">'+(S.out ? '매입취소·반품' : S.src ? S.src+' 매입' : '매입 목록')+' <small>'+m.rows.length+'건</small>'+(m.outs.length || S.out ? '<button type="button" data-act="out">'+(S.out ? '매입 목록 보기' : '취소·반품 '+m.outs.length+'건 보기')+'</button>' : '')+'</div>'
+      + '<div class="by-kpi"><div><span>매입</span><b>'+m.count+'대</b></div><div><span>매입금액</span><b>'+short(m.amount)+'</b></div><div><span>판매금액</span><b>'+short(m.soldAmount)+'</b></div></div>'
+      + '<div class="by-src">'+[{name:'',count:m.count},...m.sources].filter(s => !s.name || s.count || S.src === s.name).map(s => '<button type="button" data-act="src" data-v="'+s.name+'" aria-pressed="'+(!S.out && S.src === s.name)+'">'+(s.name || '전체')+' <b>'+s.count+'</b></button>').join('')+'</div>'
+      + '<div class="by-title"><span>'+(S.out ? '매입취소·반품' : (periodName()+' '+(S.src ? S.src+' ' : '')+'매입').trim())+'</span><small>'+m.rows.length+'건'+(S.src && !S.out ? ' · '+short(total(m.rows,'cost')) : '')+'</small>'+(m.outs.length || S.out ? '<button type="button" data-act="out">'+(S.out ? '매입 목록 보기' : '취소·반품 '+m.outs.length+'건')+'</button>' : '')+'</div>'
       + (S.out ? '<p class="by-compare">매입 합계에는 들어가지 않은 기기예요.</p>' : '')
       + (rows.length ? '<div class="by-list">'+[...days].map(([day,at]) => { const a = m.rows.filter(r => r.day === day); return '<div class="by-day"><b>'+(day ? md(day)+' '+'일월화수목금토'[new Date(day).getUTCDay()] : '입고일 없음')+'</b><span>'+a.length+'대 · '+money(total(a,'cost'))+'</span></div>'+at.map(i => buyRow(rows[i],i)).join(''); }).join('')+'</div>'+more(m.rows.length) : '<div class="by-empty">이 기간에는 내역이 없어요.</div>');
   }
@@ -224,7 +224,14 @@
     '#by .by-sum{border-radius:28px;background:#fff;box-shadow:inset 0 0 0 3px #ffd9bd;padding:26px 28px;margin-bottom:18px}#by .by-sum strong{font-size:40px;font-weight:850}#by .by-sum p{margin:9px 0 0;font-size:34px;line-height:1.5;font-weight:650;color:#23395a}',
     '#by .by-chips{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px;font-size:29px;color:#586b84;font-weight:600}#by .by-chips button{height:72px;padding:0 22px;border:1px solid #dce1e7;border-radius:19px;background:#fff;font-size:30px;font-weight:650;color:#344054}#by .by-chips button b{color:#7a889c;font-weight:600}',
     '#by .by-more{display:block;width:100%;height:92px;margin:18px 0;border:1px solid #dce1e7;border-radius:22px;background:#fff;font-size:31px;font-weight:650;color:#546882}#by .by-empty{padding:90px 20px;text-align:center;font-size:33px;color:#667085}',
-    '#modal-add .by-hint{margin:-6px 0 22px;padding:18px 22px;border-radius:20px;background:#fff7ef;color:#5b3a1e;font-size:28px;font-weight:650;line-height:1.5}#modal-add .by-hint[hidden]{display:none}'
+    '#modal-add .by-hint{margin:-6px 0 22px;padding:18px 22px;border-radius:20px;background:#fff7ef;color:#5b3a1e;font-size:28px;font-weight:650;line-height:1.5}#modal-add .by-hint[hidden]{display:none}',
+    /* 12-29 기본 분위기 맞춤: 달 바·요약 3칸·산 곳 칩·목록 제목·상태 글자·입고 창 한 줄 */
+    '#by .by-month{justify-content:space-between;gap:0;margin:18px 0 0;padding:12px 14px;background:#fff;border:1px solid #e3eaf4;border-radius:26px;box-shadow:0 9px 24px rgba(16,24,40,.043);font-size:29px;font-weight:950;color:#101828}#by .by-month button{width:120px;height:110px;border-radius:24px;box-shadow:0 4px 14px rgba(16,24,40,.035);font-size:60px;font-weight:850;color:#142947}',
+    '#by .by-kpi{grid-template-columns:repeat(3,1fr)}#by .by-kpi b{font-size:41px}',
+    '#by .by-src{display:flex;grid-template-columns:none;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px}#by .by-src::-webkit-scrollbar{display:none}#by .by-src button{display:block;flex:none;height:76px;padding:0 24px;border:0;border-radius:18px;background:#f2f5f9;font-size:30px;font-weight:650;color:#41546d;white-space:nowrap}#by .by-src button b{font-size:30px;font-weight:650;color:#8a97a8}#by .by-src button[aria-pressed=true]{background:#fff;color:#142947;box-shadow:inset 0 0 0 3px #ff914a}#by .by-src button[aria-pressed=true] b{color:#142947}',
+    '#by .by-title{margin:30px 2px 16px;font-size:42px;font-weight:950;color:#101828;letter-spacing:-1.2px}#by .by-title>span::before{content:"";display:inline-block;width:6px;height:27px;margin-right:14px;border-radius:4px;background:#ff761d;vertical-align:middle;position:relative;top:-3px}#by .by-title small{height:52px;display:inline-flex;align-items:center;padding:0 22px;border:1px solid #eef2f7;border-radius:999px;background:#fff;box-shadow:0 4px 12px rgba(16,24,40,.035);font-size:24px;font-weight:950;color:#4b5565;letter-spacing:0}',
+    '#by .by-row i{color:#98a2b3}',
+    '#modal-add .by-hint{background:#f6f7f9;color:#586b84;font-weight:600}'
   ].join('');
   document.head.append(css);
 })();
