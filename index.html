@@ -24,7 +24,7 @@
     style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
     document.head.appendChild(style);
     root.classList.add('ys-boot');
-    [['script','stock-desktop.js?v=20261229-2'],['style','stock-desktop.css?v=20261229-2'],['script','sold-desktop.js?v=20261229-1'],['style','sold-desktop.css?v=20261228-1']].forEach(function(f){
+    [['script','stock-desktop.js?v=20261229-3'],['style','stock-desktop.css?v=20261229-3'],['script','sold-desktop.js?v=20261229-1'],['style','sold-desktop.css?v=20261228-1']].forEach(function(f){
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
     });
     var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
@@ -13845,7 +13845,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 <script src="used2-addform.js?v=20261217-1"></script>
 <script src="used2-exchange.js?v=20261229-1"></script>
 <script src="used2-views.js?v=20261228-6"></script>
-<script src="used2-stats.js?v=20261214-6"></script>
+<script src="used2-stats.js?v=20261229-1"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>
 .ys-off,[hidden]#ys-price,[hidden]#ys-pending{display:none!important}
@@ -13884,12 +13884,16 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
   function start() {
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
-    const script = document.createElement('script');
-    script.src = 'stock-desktop.js?v=20261229-2';
-    const sold = document.createElement('script');
-    sold.src = 'sold-desktop.js?v=20261229-1';
-    script.async = sold.async = false; // 순서대로: 상단 메뉴(stock-desktop) → 판매 화면
-    document.head.append(script, sold);
+    // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계. 받기에 실패하면 한 번만 다시 받음
+    const files = ['stock-desktop.js?v=20261229-3', 'sold-desktop.js?v=20261229-1', 'report-desktop.js?v=20261229-1'];
+    (function add(i, again) {
+      if (!files[i]) return;
+      const script = document.createElement('script');
+      script.src = files[i] + (again ? '&retry=' + Date.now() : '');
+      script.onload = () => add(i + 1);
+      script.onerror = () => again ? add(i + 1) : add(i, true);
+      document.head.append(script);
+    })(0);
   }
   if (wide.matches) start();
   else wide.addEventListener('change', start);

@@ -25,7 +25,7 @@
     '.u2v .u2-chips{display:flex;gap:14px;padding:24px 28px 4px}.u2v .u2-chip{height:76px;padding:0 30px;border-radius:999px;border:2px solid #E1E7F0;background:#FAFBFF;font-size:31px;font-weight:950;color:#4B5563}',
     '.u2v .u2-bars{display:flex;align-items:flex-end;gap:14px;height:460px;padding:34px 22px 18px}',
     '.u2v .u2-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:10px}',
-    '.u2v .u2-bar .v{font-size:29px;font-weight:950;color:#101828;white-space:nowrap;letter-spacing:-.6px}.u2v .u2-bar .b{width:74%;background:linear-gradient(180deg,#6D7CFF,#4F46E5);border-radius:14px 14px 5px 5px;min-height:6px}',
+    '.u2v .u2-bar .v{font-size:29px;font-weight:950;color:#101828;white-space:nowrap;letter-spacing:-.6px}.u2v .u2-bar .b{width:74%;background:linear-gradient(180deg,#6D7CFF,#4F46E5);border-radius:14px 14px 5px 5px;min-height:6px;flex:none}',
     '.u2v .u2-bar.past .b{background:#C7CDF8}.u2v .u2-bar .m{font-size:31px;font-weight:950;color:#475467}.u2v .u2-bar .c{font-size:27px;font-weight:850;color:#98A2B3}',
     '.u2v .u2-h{padding:22px 28px}.u2v .u2-h .n{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:34px;font-weight:950;color:#101828;margin-bottom:12px}.u2v .u2-h .n span{color:#667085;font-weight:900;font-size:28px;white-space:nowrap}',
     '.u2v .u2-h .track{height:28px;background:#F2F4F7;border-radius:14px;overflow:hidden}.u2v .u2-h .fill{height:100%;background:linear-gradient(90deg,#00A86B,#34D399);border-radius:14px}',
@@ -148,7 +148,7 @@
     // 6개월 막대
     html += '<div class="u2-title">6개월 <small>반품 뺀 중고수익 · 판매 대수</small></div><div class="u2-card"><div class="u2-bars">' + mons.map(m => {
       const v = Number(m.total_income_after_returns || 0); const pct = Math.max(2, Math.round(Math.abs(v) / maxV * 100));
-      return '<div class="u2-bar' + (m.source === 'past' ? ' past' : '') + '"><div class="v">' + man(v) + '</div><div class="b" style="height:' + pct + '%"></div><div class="m">' + Number(String(m.month).slice(5, 7)) + '월</div><div class="c">' + (m.sold_count || 0) + '대</div></div>';
+      return '<div class="u2-bar' + (m.source === 'past' ? ' past' : '') + '"><div class="v">' + man(v) + '</div><div class="b" style="height:calc((100% - 158px)*' + pct / 100 + ')"></div><div class="m">' + Number(String(m.month).slice(5, 7)) + '월</div><div class="c">' + (m.sold_count || 0) + '대</div></div>';
     }).join('') + '</div></div>';
     // TOP5
     html += '<div class="u2-title">90일 많이 판 모델</div><div class="u2-card">' + (top.length ? top.map(t => '<div class="u2-h"><div class="n">' + esc(t.model) + '<span>' + t.cnt + '대 · 평균 ' + won(t.avg_margin) + '</span></div><div class="track"><div class="fill" style="width:' + Math.round(t.cnt / topMax * 100) + '%"></div></div></div>').join('') : '<div class="u2-empty">없음</div>') + '</div>';
@@ -189,6 +189,12 @@
     const restoreRow = x => '<div class="u2-row"><span onclick="openDetail(\'' + encodeItem(x) + '\')"><div class="t">' + esc((x['브랜드'] || '') + ' ' + (x['모델명'] || '')) + '</div><div class="s">' + esc(x['입고일'] || '') + ' · ' + won(x['매입가']) + '</div></span><span class="r"><button class="u2-btn" data-restore="' + esc(x['관리번호']) + '">재고복구</button></span></div>';
     html += sect('a-cancel', '매입취소', cancel, restoreRow);
     html += sect('a-hidden', '숨김', hidden, restoreRow);
+    if (document.documentElement.classList.contains('ys-wide')) {
+      const st0 = items.filter(x => String(x['판매상태'] || '재고중') === '재고중'), infoRow = x => itemRow(x, won(x['매입가']), x['입고일']);
+      const zero = st0.filter(x => !Number(x['매입가'] || 0)), cap = st0.filter(x => !String(x['용량'] || '').trim());
+      if (zero.length) html += sect('a-zero', '매입가 0원', zero, infoRow);
+      if (cap.length) html += sect('a-cap', '용량 미입력', cap, infoRow);
+    }
     const months = []; for (let i = 0; i < 12; i++) { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
     html += '<div class="u2-title">월별 내역 다운로드</div><div class="u2-card"><div class="u2-row"><select class="u2-sel" id="u2-csv-m">' + months.map(m => '<option>' + m + '</option>').join('') + '</select><button class="u2-btn" id="u2-csv">내려받기</button></div></div>';
     h.innerHTML = html;
@@ -252,5 +258,11 @@
       } catch (e) { clearInterval(timer); console.warn('[u2 item]', e); }
     }, 500);
   })();
-  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv };
+  // PC 통계 화면(report-desktop.js)이 같은 기준값·같은 저장을 쓰도록 내보냄
+  async function saveHigh(price, days) {
+    const r = await window.__USED2.rpc('used_t2_set_highage', { p_price: price, p_days: days });
+    HIGH = r; if (STATS) STATS.highage = r; draft = null;
+    return cfg();
+  }
+  window.__USED2_STATS = { renderStats, renderAdmin, downloadCsv, getStats, getData, cfg, saveHigh, PRICE_OPTS, DAY_OPTS };
 })();

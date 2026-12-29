@@ -252,9 +252,10 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   #yd-stock dd {font-size:14px}
 }
 
-/* 재고 표: 사진 · 모델명 · 매입가 · 입고일 · 보유일 */
-#yd-stock td {height:58px}
-#yd-stock :is(td,th):nth-child(1) {width:74px;padding-left:18px}
+/* 재고 표: 순번 · 모델명 · 매입가 · 입고일 · 보유일 */
+#yd-stock td {height:44px}
+#yd-stock :is(td,th):nth-child(1) {width:62px;padding-left:18px;text-align:center}
+#yd-stock td:nth-child(1) {font-size:14px;color:#6b7c8f}
 #yd-stock :is(td,th):nth-child(3) {width:18%;text-align:right}
 #yd-stock :is(td,th):nth-child(4) {width:16%;text-align:center}
 #yd-stock :is(td,th):nth-child(5) {width:14%;text-align:center;padding-right:24px}
@@ -262,11 +263,10 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
 #yd-stock td:nth-child(5) svg {position:absolute;right:6px;top:calc(50% - 8px);color:#dc6d25}
 #yd-stock td:nth-child(3) {color:var(--yd-navy);font-size:16px;font-weight:650}
 #yd-stock td:nth-child(n+4) {color:var(--yd-gray)}
-#yd-stock td:first-child :is(img,svg) {display:block;width:44px;height:46px;object-fit:contain}
-#yd-stock td button {display:block;width:100%;text-align:left;padding:3px 0;background:transparent;white-space:nowrap}
+#yd-stock td button {display:block;width:100%;text-align:left;padding:1px 0;background:transparent;white-space:nowrap}
 #yd-stock td button :is(b,small) {display:block;overflow:hidden;text-overflow:ellipsis}
-#yd-stock td button b {font-size:16px;font-weight:650;color:var(--yd-navy);line-height:1.35}
-#yd-stock td button small {font-size:13px;color:var(--yd-gray);line-height:1.35}
+#yd-stock td button b {font-size:16px;font-weight:650;color:var(--yd-navy);line-height:1.3}
+#yd-stock td button small {font-size:13px;color:var(--yd-gray);line-height:1.25}
 #yd-stock tbody .yd-current td:first-child {box-shadow:inset 4px 0 var(--yd-accent)}
 #yd-stock tbody .yd-selling td:nth-child(2) b::after {content:'판매 처리 중';margin-left:8px;padding:2px 7px;border-radius:6px;background:var(--yd-navy);color:#fff;font-size:12px}
 /* 요약 4칸 */
@@ -321,7 +321,7 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   .yd-kpis {grid-template-columns:1.2fr 1.15fr 1.05fr .95fr}
   #yd-stock .yd-kpis>:is(div,button) {padding-inline:12px;gap:9px}
   .yd-kpis i {width:34px;height:34px;border-radius:10px}
-  #yd-stock :is(td,th):nth-child(1) {width:62px;padding-left:12px}
+  #yd-stock :is(td,th):nth-child(1) {width:52px;padding-left:10px}
   #yd-stock :is(td,th):nth-child(5) {padding-right:6px}
   #yd-stock td:nth-child(5) svg {display:none}
   #yd-stock .yd-target dd {font-size:18px}
@@ -333,7 +333,7 @@ html.ys-wide body #toast {bottom:48px!important;max-width:1300px!important}
   #yd-stock td button b,#yd-stock td:nth-child(3) {font-size:14px}
 }
 @media(max-height:820px) {
-  #yd-stock td {height:52px}
+  #yd-stock td {height:42px}
   #yd-form .yd-body {padding-block:11px}
   .yd-field {margin-bottom:11px}
   #yd-form .yd-field :is(input:not([type=radio]),select) {height:40px}

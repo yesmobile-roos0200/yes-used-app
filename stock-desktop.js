@@ -60,7 +60,7 @@
       <div id="yd-scroll" tabindex="-1">
         <table aria-label="기기별 재고">
           <thead><tr>
-            <th>사진</th><th>모델명</th>
+            <th>순번</th><th>모델명</th>
             <th><button data-sort="price">매입가 ${icon('arrow',15)}</button></th>
             <th><button data-sort="date">입고일 ${icon('arrow',15)}</button></th><th>보유일</th>
           </tr></thead>
@@ -104,7 +104,7 @@
     const selected = i === picked, fullDate = dayString(d);
     const sub = [...specOf(d),value(d['메모'])].filter(Boolean).join(' · ');
     return `<tr data-index="${i}" class="${selected?'yd-current':''} ${sellId && idOf(d)===sellId?'yd-selling':''}">
-      <td>${picture(d)}</td>
+      <td>${i+1}</td>
       <td><button aria-controls="yd-side" aria-pressed="${selected}" tabindex="${selected?0:-1}" title="${html([d['브랜드'],modelOf(d),sub].filter(Boolean).join(' '))}"><b>${html(modelOf(d))}</b>${sub?`<small>${html(sub)}</small>`:''}</button></td>
       <td>${money(d['매입가'])}</td>
       <td title="${html(fullDate)}">${html(fullDate.slice(0,4)===todayYear?fullDate.slice(5):fullDate)}</td>
@@ -132,7 +132,7 @@
       modelMap = Object.entries(j).map(([k,f]) => [modelKey(k), String(f)])
         .filter(([k,f]) => k && /^[a-z0-9-]+\.webp$/.test(f))
         .sort((a,b) => b[0].length - a[0].length);
-      if (enabled() && records.length) renderStock();
+      if (enabled() && records[picked]) details();
     })
     .catch(err => { modelMap = []; console.warn('기종 이미지 목록을 못 불러와 기본 그림으로 표시합니다.', err.message); });
   function modelImage(d) {
@@ -209,11 +209,6 @@
       table.rows[i].scrollIntoView({block:'nearest',inline:'nearest'});
     }
   }
-  // 사진 파일이 없으면 기본 그림으로 (error는 위로 안 올라가서 capture)
-  table.addEventListener('error', ev => {
-    const d = records[ev.target.closest?.('[data-index]')?.dataset.index];
-    if (d && ev.target.matches('img')) ev.target.outerHTML = phone(d);
-  }, true);
   table.addEventListener('click', ev => {
     const tr = ev.target.closest('[data-index]');
     if (tr) choose(Number(tr.dataset.index), true);
@@ -667,11 +662,12 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'stock-desktop.css?v=20261229-2';
+  css.href = 'stock-desktop.css?v=20261229-3';
   css.onload = () => {
     ready = true;
     mq.addEventListener('change', applyLayout);
     applyLayout();
   };
+  css.onerror = () => { css.onerror = null; css.href += '&retry=' + Date.now(); }; // 못 받으면 폰 화면으로 남으므로 한 번 다시 받음
   document.head.append(css);
 })();
