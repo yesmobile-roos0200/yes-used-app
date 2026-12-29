@@ -30,10 +30,10 @@ html.ys-wide #app :is(#screen-sold,#screen-buy).sd-ready>:not(:is(#sd,#bd)) {dis
 .sd-seg {display:flex;padding:3px;background:#e8edf3;border-radius:11px}
 #yd-header :is(#sd-period,#bd-period) button {height:36px;padding:0 clamp(10px,1.1vw,18px);color:var(--yd-gray);font-size:15px}
 #yd-header :is(#sd-period,#bd-period) .sd-seg button[aria-pressed=true] {background:white;color:var(--yd-navy);font-weight:700;box-shadow:0 1px 3px #11274426}
-.sd-month {display:flex;align-items:center;gap:2px;font-size:16px;font-weight:650;color:var(--yd-navy)}
+.sd-month {display:flex;align-items:center;gap:4px;font-size:16px;font-weight:650;color:var(--yd-navy)}
 .sd-month span {min-width:104px;text-align:center;white-space:nowrap}
-#yd-header :is(#sd-period,#bd-period) .sd-month button {width:36px;padding:0}
-#yd-header :is(#sd-period,#bd-period) .sd-month button:disabled {opacity:.3;cursor:default;background:none}
+#yd-header :is(#sd-period,#bd-period) .sd-month button {width:42px;height:42px;padding:0;border:1px solid var(--yd-edge);border-radius:11px;background:white;color:var(--yd-navy)}
+#yd-header :is(#sd-period,#bd-period) .sd-month button:disabled {opacity:.3;cursor:default;background:white}
 #yd-header .sd-month.sd-fixed button {display:none}
 .sd-month.sd-fixed span {color:var(--yd-gray);font-size:15px;font-weight:550;text-align:left}
 
@@ -185,6 +185,7 @@ html.ys-wide #app :is(#screen-sold,#screen-buy).sd-ready>:not(:is(#sd,#bd)) {dis
   :is(#sd,#bd) td {height:40px}
   :is(#sd,#bd) .sd-day th {height:32px}
   #yd-header :is(#sd-period,#bd-period) button {height:32px}
+#yd-header :is(#sd-period,#bd-period) .sd-month button {width:38px;height:38px}
   :is(#sd,#bd) .sd-actions button {height:40px}
 }
 

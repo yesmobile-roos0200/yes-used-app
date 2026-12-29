@@ -105,7 +105,7 @@
     const line = running(ym), before = running(prev), day = ym===now ? Number(today().slice(8,10)) : 0;
     const base = p ? day ? before[Math.min(day,before.length)-1] : p.total : null, diff = base==null ? null : m.total-base;
     const name = Number(ym.slice(5,7))+'월', prevName = Number(prev.slice(5,7))+'월';
-    bar.innerHTML = '<div class="rd-month"><button type="button" data-move="-1" aria-label="이전 달" '+(ym<=first?'disabled':'')+'>‹</button><span>'+monthName(ym,true)+'</span><button type="button" data-move="1" aria-label="다음 달" '+(ym>=now?'disabled':'')+'>›</button></div>'+(ym!==now?'<button type="button" data-now>이번 달</button>':'')+eye();
+    bar.innerHTML = '<div class="rd-month"><button type="button" data-move="-1" aria-label="이전 달" '+(ym<=first?'disabled':'')+'><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span>'+monthName(ym,true)+'</span><button type="button" data-move="1" aria-label="다음 달" '+(ym>=now?'disabled':'')+'><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>'+(ym!==now?'<button type="button" data-now>이번 달</button>':'')+eye();
     const rate = m.sales ? (m.device/m.sales*100).toFixed(1)+'%' : '–', list = monthList();
     const row = (k,v,cls='') => '<div class="rd-line '+cls+'"><span>'+k+'</span><b class="'+tone(v)+'">'+signed(v)+'</b></div>';
     const total = list.reduce((s,k) => { const x = book[k]; if (x) for (const f of ['count','sales','device','cash','returned','total']) s[f] += x[f]; return s; },{count:0,sales:0,device:0,cash:0,returned:0,total:0});
@@ -255,7 +255,7 @@
   new ResizeObserver(() => { if (active()==='profit' && book && pPanel.clientWidth !== width) { width = pPanel.clientWidth; drawProfit(); } }).observe(pPanel);
   window.ysReportDesktop = {book:() => book};
   const css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-3';
+  css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-4';
   css.onload = () => { ready = true; was = root.classList.contains('ys-wide'); layout(); };
   document.head.append(css);
 })();

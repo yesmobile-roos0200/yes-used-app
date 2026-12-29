@@ -14,7 +14,8 @@ html.ys-wide #app :is(#screen-profit,#screen-stats).rd-ready>:not(.rd),html.ys-w
 .rd-month {display:flex;align-items:center;font-size:17px;font-weight:650;color:var(--yd-navy)}
 .rd-month span {min-width:112px;text-align:center}
 #yd-header #rd-bar button {height:36px;padding:0 12px;color:var(--yd-gray)}
-#yd-header #rd-bar .rd-month button {width:36px;padding:0;font-size:22px}
+#yd-header #rd-bar .rd-month button {width:42px;height:42px;padding:0;border:1px solid var(--yd-edge);border-radius:11px;background:white;color:var(--yd-navy)}
+@media(max-height:820px) {#yd-header #rd-bar .rd-month button {width:38px;height:38px}}
 #yd-header #rd-bar button:disabled {opacity:.3;cursor:default}
 #yd-header #rd-bar .rd-eye {margin-left:auto;border:1px solid var(--yd-edge);background:#fff}
 .rd-seg {display:flex;flex:none;padding:3px;background:#e8edf3;border-radius:10px}

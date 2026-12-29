@@ -53,7 +53,7 @@
   const period = document.createElement('div');
   period.id = 'sd-period';
   period.innerHTML = `<div class="sd-seg" role="group" aria-label="기간">${periods.map(([k,v])=>`<button type="button" data-period="${k}">${v}</button>`).join('')}</div>
-    <div class="sd-month"><button type="button" data-step="-1" aria-label="이전 달">${icon('back',18)}</button><span aria-live="polite"></span><button type="button" data-step="1" aria-label="다음 달">${icon('go',18)}</button></div>`;
+    <div class="sd-month"><button type="button" data-step="-1" aria-label="이전 달">${icon('back',24)}</button><span aria-live="polite"></span><button type="button" data-step="1" aria-label="다음 달">${icon('go',24)}</button></div>`;
 
   const table = panel.querySelector('table'), head = table.tHead, body = table.tBodies[0];
   const query = byId('sd-query'), scroll = byId('sd-scroll'), side = byId('sd-side'), msg = byId('sd-msg');
@@ -415,7 +415,7 @@
   };
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'sold-desktop.css?v=20261229-3';
+  css.href = 'sold-desktop.css?v=20261229-4';
   css.onload = () => { ready = true; sync(); if (active()) renderSold(); };
   document.head.append(css);
 })();

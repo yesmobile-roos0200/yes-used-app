@@ -35,7 +35,7 @@
   const period = document.createElement('div');
   period.id = 'bd-period';
   period.innerHTML = '<div class="sd-seg" role="group" aria-label="기간">'+B.PERIODS.map(([k,v]) => '<button type="button" data-period="'+k+'">'+v+'</button>').join('')+'</div>'
-    + '<div class="sd-month"><button type="button" data-step="-1" aria-label="이전 달">'+icon('back',18)+'</button><span aria-live="polite"></span><button type="button" data-step="1" aria-label="다음 달">'+icon('go',18)+'</button></div>';
+    + '<div class="sd-month"><button type="button" data-step="-1" aria-label="이전 달">'+icon('back',24)+'</button><span aria-live="polite"></span><button type="button" data-step="1" aria-label="다음 달">'+icon('go',24)+'</button></div>';
   byId('yd-new').before(period);
 
   const table = panel.querySelector('table'), body = table.tBodies[0], side = byId('bd-side'), scroll = byId('bd-scroll'), query = byId('bd-query');
@@ -196,7 +196,7 @@
   // 모양은 판매 화면 것(sold-desktop.css)을 같이 씀. 이미 받아 둔 파일이라 새로 받지 않음
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'sold-desktop.css?v=20261229-3';
+  css.href = 'sold-desktop.css?v=20261229-4';
   css.onload = () => { ready = true; sync(); };
   document.head.append(css);
 })();

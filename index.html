@@ -24,7 +24,7 @@
     style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
     document.head.appendChild(style);
     root.classList.add('ys-boot');
-    [['script','stock-desktop.js?v=20261229-7'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-5'],['style','sold-desktop.css?v=20261229-3']].forEach(function(f){
+    [['script','stock-desktop.js?v=20261229-7'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-6'],['style','sold-desktop.css?v=20261229-4']].forEach(function(f){
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
     });
     var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
@@ -13863,6 +13863,8 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 #app .app-header .header-actions>:not(#ys-manage){display:none!important}
 #app .app-header #ys-manage{width:auto!important;height:80px!important;padding:0 32px!important;border-radius:20px!important;font-size:32px!important;font-weight:750!important}
 #app .app-header #ys-manage.chosen{background:#fff!important;box-shadow:inset 0 0 0 3px #ff914a!important}
+/* 12-29 종훈: 폰 달 넘기는 화살표 크게(판매·손익·매입 같은 크기, 화면에서 약 48x44) */
+#app :is(#screen-sold,#screen-profit) .month-btn,#app #by .by-month button{width:120px!important;height:110px!important;flex:none;padding:0!important;border:1px solid #dce1e7!important;border-radius:24px!important;background:#fff!important;color:#142947!important;font-size:60px!important;line-height:1!important}
 .ys-off,[hidden]#ys-price,[hidden]#ys-pending{display:none!important}
 #stock-mini-summary.sc-kpi{grid-template-columns:1fr 1.4fr 1fr}
 .sc-kpi button{display:grid;gap:6px;justify-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit}
@@ -13900,7 +13902,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
     // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계 → 매입. 받기에 실패하면 한 번만 다시 받음
-    const files = ['stock-desktop.js?v=20261229-7', 'sold-desktop.js?v=20261229-5', 'report-desktop.js?v=20261229-4', 'buy-desktop.js?v=20261229-2'];
+    const files = ['stock-desktop.js?v=20261229-7', 'sold-desktop.js?v=20261229-6', 'report-desktop.js?v=20261229-5', 'buy-desktop.js?v=20261229-3'];
     (function add(i, again) {
       if (!files[i]) return;
       const script = document.createElement('script');
