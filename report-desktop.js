@@ -15,7 +15,7 @@
   const daysIn = ym => new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
   const shift = (ym,n) => { const d = new Date(+ym.slice(0,4), +ym.slice(5,7)-1+n, 1); return d.getFullYear()+'-'+pad(d.getMonth()+1); };
   const monthName = (ym,full) => (full || ym.slice(0,4)!==today().slice(0,4) ? ym.slice(0,4)+'년 ' : '')+Number(ym.slice(5,7))+'월';
-  let ready = false, book = null, ym = today().slice(0,7), chart = 'day', range = '12', period = '90', side = 'high', draft = null, saving = false, serial = 0;
+  let ready = false, book = null, ym = today().slice(0,7), chart = 'day', range = '12', period = '90', side = 'high', draft = null, saving = false, ones = false, serial = 0;
   const wide = () => ready && root.classList.contains('ys-wide');
   const active = () => wide() && (profit.classList.contains('active') ? 'profit' : stats.classList.contains('active') ? 'stats' : '');
 
@@ -149,8 +149,43 @@
     return {n:rows.length,sales:rows.reduce((s,x)=>s+num(x['판매가']),0),margin:m,avg:rows.length?Math.round(m/rows.length):null,days:days.length?Math.round(days.reduce((s,d)=>s+d,0)/days.length):null};
   }
   const groups = (rows,key) => { const g = new Map(); for (const x of rows) { const k = key(x); if (k) g.set(k,[...(g.get(k)||[]),x]); } return g; };
-  // 대소문자·띄어쓰기만 다른 모델명은 같은 모델로 셈
-  const modelId = x => model(x).toUpperCase().replace(/\s+/g,'');
+  /* 모델명 맞추기(비교할 때만 씀, 저장된 이름은 그대로).
+     괄호 메모·끝의 배터리 숫자·'갤럭시'·대소문자·띄어쓰기를 빼고, 용량은 따로 떼어 구분함.
+     A15/A155, S24/S24FE/S24플러스처럼 글자가 다른 모델은 합치지 않음. */
+  const CAP = '(64|128|256|512|1TB?|1024)';
+  function nameParts(name) {
+    const raw = value(name).toUpperCase().replace(/\s+/g,'');
+    const inside = raw.match(new RegExp('\\('+CAP+'GB?\\)'))?.[1]; // S25울트라(512G)
+    let s = raw.replace(/\([^)]*\)?/g,'').replace(/^(갤럭시|GALAXY)/,'').replace(/^(제트|Z)(?=플립|폴드)/,'').replace(/^IPHONE/,'아이폰').replace(/\+$/,'플러스');
+    if (/^[워와]치/.test(s)) { // 시계는 40·44가 크기
+      const size = raw.match(/[-(]?(4\d)(M|MM)?\)?$/)?.[1] || '';
+      return {base:s.replace(/^와치/,'워치').replace(/[-_]?4\d(M|MM)?$/,'')+(size?' '+size+'mm':''),cap:''};
+    }
+    s = s.replace(/[-_](100|[7-9]\d|6[5-9])%?$/,'');
+    let cap = inside || '';
+    const m = s.match(new RegExp('^(.*?)[-_]?'+CAP+'(GB?|기가)?$'));
+    if (m && !/^[A-Z]{0,2}$/.test(m[1])) { s = m[1]; cap = m[2]; }
+    s = s.replace(/[-_]/g,'');
+    if (/^(1[1-9]|XS|XR|SE\d?)(?=$|프로|맥스|플러스|미니|에어|E$)/.test(s)) s = '아이폰'+s;
+    return {base:s,cap:!cap?'':/^1/.test(cap)&&cap!=='128'?'1TB':cap+'GB'};
+  }
+  const modelId = x => { const p = nameParts(x['모델명']); return p.base && p.base+(p.cap?' '+p.cap:''); };
+  // 같은 기기를 다르게 적는 이름(모델번호). 합치지는 않고 '확인'으로만 알림
+  function otherNames(base) {
+    const pair = {'와이드6':'A136','A136':'와이드6','와이드7':'M156','M156':'와이드7'}[base], m = base.match(/^(A\d\d)[56]$/);
+    return [pair, m && m[1], ...(/^A\d\d$/.test(base) ? [base+'5',base+'6'] : [])].filter(Boolean);
+  }
+  // 최근 30일에 판 모델 중 재고가 판 만큼 없는 것
+  function shortage(done, stock) {
+    const have = stock.map(x => { const p = nameParts(x['모델명']); return {base:p.base,named:p.cap,cap:p.cap||value(x['용량']).toUpperCase()}; });
+    return [...groups(done.filter(x=>value(x['판매일'])>=dayBefore(29)),modelId)].map(([name,a]) => {
+      const {base,cap} = nameParts(a[0]['모델명']), mine = have.filter(h=>h.base===base);
+      const left = mine.filter(h=>cap ? h.cap===cap : !h.named).length, unsure = mine.filter(h=>cap ? !h.cap : h.named).length;
+      const alias = otherNames(base).map(n=>[n,have.filter(h=>h.base===n).length]).find(([,n])=>n);
+      const note = unsure ? '용량 확인 · '+unsure+'대' : alias ? alias[0]+' '+alias[1]+'대 확인' : left ? '보충 검토' : '품절';
+      return {name,sold:a.length,left,note};
+    }).filter(r=>r.left<r.sold).sort((a,b)=>b.sold-a.sold||a.left-b.left);
+  }
   const card = (title,sub,body,extra='') => '<section class="yd-card rd-card"><div class="rd-head"><h2>'+title+(sub?'<small>'+sub+'</small>':'')+'</h2>'+extra+'</div><div class="rd-scroll">'+body+'</div></section>';
   const table = (heads,rows,none) => rows.length ? '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>' : '<p class="rd-none">'+none+'</p>';
   const tr = (cells,x) => '<tr'+(x?' data-id="'+html(value(x['관리번호']))+'"':'')+'>'+cells.map((c,i)=>'<td>'+(i===0&&x?'<button type="button">'+c+'</button>':c)+'</td>').join('')+'</tr>';
@@ -160,8 +195,8 @@
     const sold = done.filter(x=>value(x['판매일'])>=start), stock = (D.items||[]).filter(x=>(value(x['판매상태'])||'재고중')==='재고중');
     bar.innerHTML = seg('period',PERIODS,period)+eye();
     // 보충: 최근 30일 판매보다 재고가 적은 모델
-    const left = groups(stock,modelId), need = [...groups(done.filter(x=>value(x['판매일'])>=dayBefore(29)),modelId)].map(([k,a])=>[model(a[0]),a.length,left.get(k)?.length||0]).filter(([,n,l])=>l<n).sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
-    const top = [...groups(sold,modelId)].map(([,a])=>[model(a[0]),sum(a)]).sort((a,b)=>b[1].n-a[1].n||b[1].margin-a[1].margin).slice(0,10), most = top[0]?.[1].n||1;
+    const need = shortage(done,stock), many = need.filter(r=>r.sold>1), one = need.filter(r=>r.sold===1);
+    const top = [...groups(sold,modelId)].map(([k,a])=>[k,sum(a)]).sort((a,b)=>b[1].n-a[1].n||b[1].margin-a[1].margin).slice(0,10), most = top[0]?.[1].n||1;
     const names = ['10만 미만','10~20만','20~30만','30~50만','50만 이상'];
     const bands = ysBands.map(([l,h],i)=>[names[i],sum(sold.filter(x=>num(x['매입가'])>=l*10000 && num(x['매입가'])<h*10000))]);
     const brands = [...groups(sold,x=>value(x['브랜드'])||'기타')].map(([k,a])=>[k,sum(a)]).sort((a,b)=>b[1].n-a[1].n);
@@ -171,7 +206,7 @@
     const ranked = [...sold].sort((a,b)=>side==='high'?margin(b)-margin(a):margin(a)-margin(b)).slice(0,10);
     sPanel.innerHTML = '<div class="rd-grid">'
       + '<div>'
-      + card('보충할 모델','최근 30일 판매 > 현재 재고',table(['모델명','30일 판매','현재 재고',''],need.map(([k,n,l])=>tr([html(k),n+'대',l+'대',l?'보충 검토':'<mark>품절</mark>'])),'보충할 모델이 없어요.'))
+      + card('보충할 모델','최근 30일 판매 > 현재 재고',table(['모델명','30일 판매','현재 재고',''],(ones?need:many).map(r=>tr([html(r.name),r.sold+'대',r.left+'대',r.note==='품절'?'<mark>품절</mark>':r.note])),'2대 이상 판 모델 중에는 보충할 게 없어요.')+(one.length?'<button type="button" class="rd-more" data-ones>'+(ones?'1대 판 모델 접기':'1대 판 모델 '+one.length+'개 더 보기')+'</button>':''))
       + card('오래된 고가 재고',old.length+'대 · '+won(old.reduce((s,x)=>s+num(x['매입가']),0)),(draft?'<div class="rd-draft">미리보기예요. 저장하면 월간 앱에도 적용돼요.<button type="button" data-save>기준 저장</button><button type="button" data-undo>취소</button></div>':'')+table(['모델명','매입가','입고일','보유일'],old.map(x=>tr([html(model(x)),won(x['매입가']),value(x['입고일']).slice(2).replaceAll('-','.'),calcDays(x['입고일'])+'일'],x)),'기준에 맞는 재고가 없어요.'),'<div class="rd-pick">'+pickList('price',API.PRICE_OPTS,c.price,'만 원 이상')+pickList('days',API.DAY_OPTS,c.days,'일 이상')+'</div>')
       + card('브랜드별 판매',label,table(['브랜드','판매','판매금액','기기마진','대당 마진'],brands.map(([k,s])=>tr([html(k),s.n+'대',won(s.sales),'<span class="'+tone(s.margin)+'">'+won(s.margin)+'</span>',won(s.avg)])),'판매 내역이 없어요.'))
       + '</div><div>'
@@ -213,6 +248,7 @@
       return;
     }
     if (d.period) { period = d.period; return draw(); }
+    if ('ones' in d) { ones = !ones; return draw(); }
     if (d.side) { side = d.side; return draw(); }
     if ('undo' in d) { if (!saving) { draft = null; draw(); } return; }
     if ('save' in d) return saveHigh();
@@ -252,9 +288,9 @@
   for (const s of [profit,stats]) new MutationObserver(() => { if (!active()) bar.innerHTML = ''; }).observe(s,{attributes:true,attributeFilter:['class']});
   let width = 0;
   new ResizeObserver(() => { if (active()==='profit' && book && pPanel.clientWidth !== width) { width = pPanel.clientWidth; drawProfit(); } }).observe(pPanel);
-  window.ysReportDesktop = {book:() => book};
+  window.ysReportDesktop = {book:() => book,nameParts,shortage,modelId};
   const css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-1';
+  css.rel = 'stylesheet'; css.href = 'report-desktop.css?v=20261229-2';
   css.onload = () => { ready = true; was = root.classList.contains('ys-wide'); layout(); };
   document.head.append(css);
 })();

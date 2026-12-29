@@ -13885,7 +13885,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
     // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계. 받기에 실패하면 한 번만 다시 받음
-    const files = ['stock-desktop.js?v=20261229-3', 'sold-desktop.js?v=20261229-1', 'report-desktop.js?v=20261229-1'];
+    const files = ['stock-desktop.js?v=20261229-3', 'sold-desktop.js?v=20261229-1', 'report-desktop.js?v=20261229-2'];
     (function add(i, again) {
       if (!files[i]) return;
       const script = document.createElement('script');

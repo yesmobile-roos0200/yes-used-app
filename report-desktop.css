@@ -76,13 +76,14 @@ html.ys-wide #app :is(#screen-profit,#screen-stats).rd-ready>:not(.rd),html.ys-w
 .rd td.none {color:#7b8b9d;text-align:center}
 .rd-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--yd-gap);align-items:start}
 .rd-grid>div {display:grid;gap:var(--yd-gap);min-width:0}
-.rd-grid .rd-scroll {max-height:451px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ccd5df transparent}
+.rd-grid .rd-scroll {max-height:495px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ccd5df transparent}
 .rd-grid th {position:sticky;top:0;z-index:1}
 .rd-grid td:first-child {position:relative;width:38%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:650;color:var(--yd-navy)}
 .rd-grid td button {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .rd-bar {position:absolute;left:clamp(14px,1.5vw,24px);right:10px;bottom:4px;height:3px;border-radius:2px;background:#eef2f6}
 .rd-bar i {display:block;height:100%;border-radius:2px;background:#8fb0d4}
 .rd mark {padding:2px 8px;border-radius:6px;background:#fdecec;color:#b3262e;font-size:13px;font-weight:650}
+.rd .rd-more {display:flex;width:100%;height:44px;border-top:1px solid var(--yd-line);border-radius:0;color:var(--yd-gray);font-weight:600}
 .rd-none {padding:26px;text-align:center;color:var(--yd-gray)}
 .rd-pick {display:flex;gap:6px}
 .rd-pick select {height:36px;padding:0 8px;border:1px solid var(--yd-edge);border-radius:8px;background:#fff;color:var(--yd-ink);font:inherit;font-size:14px;cursor:pointer}
