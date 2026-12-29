@@ -9494,24 +9494,28 @@ body .tab-item.active::after{background:#fff!important;border-color:#f0ebe7!impo
     <div class="screen" id="screen-buy"></div>
 
     <div class="screen" id="screen-sold">
-      <div id="ys-period"><button data-p="today" onclick="ysQuick(this.dataset.p)">오늘</button><button data-p="week" onclick="ysQuick(this.dataset.p)">이번 주</button><button data-p="month" onclick="ysQuick(this.dataset.p)">이번 달</button><button data-p="all" onclick="ysQuick(this.dataset.p)">전체</button></div><div class="sales-summary-native" id="stats-sold"></div>
+      <!-- 12-29 종훈 "판매도 같은 기준으로": 재고처럼 요약 → 검색 → 기간·달 한 줄 → 정렬 칩 → 목록 -->
+      <div class="sales-summary-native" id="stats-sold"></div>
+      <div class="search-wrap">
+        <svg class="ys-find-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#64758e" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input class="search-box" type="search" autocomplete="off" spellcheck="false" placeholder="전체 기간 · 모델명 · 브랜드 · 색상 검색" aria-label="판매 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
+      </div>
+      <div id="ys-when">
+      <div id="ys-period"><button data-p="today" onclick="ysQuick(this.dataset.p)">오늘</button><button data-p="week" onclick="ysQuick(this.dataset.p)">이번 주</button><button data-p="month" onclick="ysQuick(this.dataset.p)">이번 달</button><button data-p="all" onclick="ysQuick(this.dataset.p)">전체</button></div>
       <div class="profit-top">
-        <button class="month-btn" onclick="changeSoldMonth(-1)">‹</button>
+        <button class="month-btn" onclick="changeSoldMonth(-1)" aria-label="이전 달">‹</button>
         <div class="month-label" id="sold-month-label">판매월 선택</div>
-        <button class="month-btn" onclick="changeSoldMonth(1)">›</button>
+        <button class="month-btn" onclick="changeSoldMonth(1)" aria-label="다음 달">›</button>
+      </div>
       </div>
       <div class="list-controls sold-filter-controls">
         <div class="sold-filter-title">최신판매순 필터</div>
-        <select class="sort-select" id="sort-sold" onchange="syncSort(this.value)">
+        <select class="sort-select" id="sort-sold" onchange="syncSort(this.value)" aria-label="판매 정렬·보기">
           <option value="date_desc">최신판매순</option>
           <option value="date_asc">오래된판매순</option>
           <option value="price_desc">높은판매가순</option>
           <option value="price_asc">낮은판매가순</option>
         </select>
-      </div>
-      <div class="search-wrap">
-        <span class="search-icon">⌕</span>
-        <input class="search-box" type="search" autocomplete="off" spellcheck="false" placeholder="전체 기간 · 모델명 · 브랜드 · 색상 검색" id="search-sold" oninput="debouncedRender('sold', renderSold)">
       </div>
       <div class="section-header">
         <span class="section-title" id="sold-section-title">이번달 판매완료</span>
@@ -9831,6 +9835,7 @@ function ysControls(){
  for(const n of [ysEl('cash-section-title')?.parentElement,ysEl('list-cash-income')])if(n)n.classList.toggle('ys-off',!monthly&&!periodCash);
  const label=ysEl('sold-month-label');if(!monthly)label.textContent=searching?'전체 기간 검색':({today:'오늘',week:'이번 주 · 월요일부터',all:'전체 기간'})[ysPeriod]||'전체 기간';
  label.parentElement.querySelectorAll('button').forEach(b=>b.style.visibility=monthly?'visible':'hidden');
+ label.parentElement.classList.toggle('ys-nomonth',!monthly); // 12-29 기간 한 줄: 달이 아닐 땐 달 칸을 접음
  try{if(window.ysRenderExchanges)window.ysRenderExchanges()}catch(e){console.warn('[exchange list]',e)} // 12-25 종훈: 기간별 교환 목록
 }
 function ysRetRange(){ // 12-26 종훈 A안: 날짜 줄에 그날 교환·반품 환수를 뺄 기간 (검색 중엔 안 뺌)
@@ -11299,7 +11304,7 @@ function renderSold(){
   window.ysSoldModel = null; // PC 판매 화면(sold-desktop.js)이 읽는 계산 결과. 아래에서 채움
   ensureSoldMonth();
   const label = document.getElementById('sold-month-label');
-  if(label) label.textContent = `${soldMonth.getFullYear()}년 ${soldMonth.getMonth()+1}월`;
+  if(label) label.textContent = `${soldMonth.getFullYear() === ysMonth().getFullYear() ? '' : soldMonth.getFullYear() + '년 '}${soldMonth.getMonth()+1}월`; // 12-29 기간 한 줄: 올해면 '12월'만
   const title = document.getElementById('sold-section-title');
   const qRaw = document.getElementById('search-sold')?.value || '';
   const q = qRaw.trim();
@@ -13900,6 +13905,30 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 #app #screen-sold #list-cash-income::after{content:'';display:block;height:150px} /* 12-25 뮤즈 #518: 맨 아래 줄 금액이 + 버튼에 안 가리게 */
 #app #screen-sold .sales-stat-sub{font-size:22px!important;font-weight:800!important;color:#667085!important;line-height:1.1!important;margin-top:2px}
 #screen-stats .ys-panel button{margin:8px}#screen-stats .ys-panel summary{cursor:pointer}
+/* 12-29 종훈 "판매도 같은 기준으로": 폰 판매 배치를 재고·매입과 같게 (PC는 sold-desktop가 이 칸들을 숨김) */
+#app #screen-sold #stats-sold{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:0!important;margin:0 0 23px!important;padding:30px 0!important;border-radius:28px!important;background:#fff!important;box-shadow:inset 0 0 0 2px #f3e8df!important;border:0!important}
+#app #screen-sold #stats-sold .sales-stat{min-height:0!important;padding:0 8px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;gap:6px!important}
+#app #screen-sold #stats-sold .sales-stat+.sales-stat{border-left:2px solid #eeeae6!important}
+#app #screen-sold #stats-sold .sales-stat-label{font-size:29px!important;font-weight:600!important;color:#586b84!important}
+#app #screen-sold #stats-sold .sales-stat-value{font-size:41px!important;font-weight:700!important;letter-spacing:-1.4px!important}
+#app #screen-sold #stats-sold .sales-stat-value:not(.pos):not(.neg){color:#142947!important}
+#app #screen-sold .search-wrap{position:relative!important;display:flex!important;align-items:center!important;gap:26px!important;height:auto!important;margin:0 0 22px!important;padding:0 34px!important;border:2px solid #e4e5e8!important;border-radius:32px!important;background:#fff!important;box-shadow:none!important}
+#app #screen-sold .search-wrap:focus-within{border-color:#ec995e!important}
+#app #screen-sold .search-wrap .ys-find-icon{width:60px;height:60px;flex:none}
+#app #screen-sold .search-wrap .search-icon{display:none!important}
+#app #screen-sold .search-box{flex:1!important;min-width:0!important;height:122px!important;padding:0!important;margin:0!important;border:0!important;outline:0!important;background:none!important;box-shadow:none!important;font-size:40px!important;font-weight:500!important;color:#152944!important}
+#app #screen-sold .search-box::placeholder{font-size:40px!important;color:#718097!important}
+#app #screen-sold #ys-when{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+#app #screen-sold #ys-when #ys-period{flex:1!important;display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:10px!important;margin:0!important;padding:0!important}
+#app #screen-sold #ys-when #ys-period button{height:80px!important;font-size:30px!important;padding:0 4px!important;white-space:nowrap!important}
+#app #screen-sold #ys-when .profit-top{flex:none!important;display:flex!important;align-items:center!important;gap:6px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;width:auto!important}
+#app #screen-sold #ys-when .profit-top.ys-nomonth{display:none!important}
+#app #screen-sold #ys-when .month-label{min-width:84px!important;text-align:center!important;font-size:32px!important;font-weight:850!important;color:#142947!important}
+#app #screen-sold #ys-when .month-btn{width:110px!important;height:80px!important;border-radius:19px!important;font-size:52px!important;box-shadow:none!important}
+#app #screen-sold .sold-filter-controls{display:flex!important;align-items:center!important;gap:12px!important;margin:0 0 4px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#app #screen-sold .sold-filter-title{display:none!important}
+#app #screen-sold #sort-sold{flex:none!important;width:auto!important;height:76px!important;padding:0 64px 0 26px!important;border:0!important;border-radius:18px!important;background:#f2f5f9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a97a8' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 22px center/28px!important;box-shadow:none!important;-webkit-appearance:none!important;appearance:none!important;font-size:30px!important;font-weight:650!important;color:#41546d!important}
+#app #screen-sold.ysv-on #sort-sold{background-color:#fff!important;color:#142947!important;box-shadow:inset 0 0 0 3px #ff914a!important}
 </style>
 <script>
 /* PC layout only. Keep the 980-unit mobile viewport and native renderer as fallback. */
