@@ -9851,13 +9851,29 @@ function ysRetByDay(){
  for(const t of (D&&D.returns)||[]){const d=String(t.return_date||'').slice(0,10),v=Number(t.recovered||0);if(d&&v&&d>=r.start&&d<=r.end)m.set(d,(m.get(d)||0)+v)}
  return m;
 }
-function ysDaily(data){
+function ysSoldMore(){ window.__ysSoldLimit = (window.__ysSoldLimit || 100) + 100; renderSold(); }
+// limit을 주면 {html, rest}: 그날 묶음이 중간에 잘리지 않게 날짜 단위로 limit줄 넘을 때까지만 그림 (12-30)
+function ysDaily(data, limit){
+ if(limit){
+  if(!currentSort.startsWith('date')){ const shown = data.slice(0, limit); return { html: shown.map(saleListRow).join(''), rest: data.length - shown.length }; }
+  const asc0 = currentSort==='date_asc', keyOf = d => String(d['판매일']||'날짜 없음').slice(0,10);
+  const order = [...new Set(data.map(keyOf))].sort((a,b)=>a===b?0:((a<b)===asc0?-1:1));
+  let n = 0, cut = null;
+  for(const k of order){ if(n >= limit){ cut = k; break; } n += data.filter(d => keyOf(d) === k).length; }
+  if(cut === null) return { html: ysDaily(data), rest: 0 };
+  const keep = new Set(order.slice(0, order.indexOf(cut)));
+  const shown = data.filter(d => keep.has(keyOf(d)));
+  const last = order[order.indexOf(cut) - 1];
+  window.__ysDailyStop = { last, asc: asc0 };
+  try { return { html: ysDaily(shown), rest: data.length - shown.length }; } finally { window.__ysDailyStop = null; }
+ }
  if(!currentSort.startsWith('date'))return data.map(saleListRow).join('');
  const groups=new Map();
  for(const d of data){const k=String(d['판매일']||'날짜 없음').slice(0,10);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(d)}
  // 12-26 종훈 A안: 판 날 줄은 그대로, 교환·반품한 날 줄에서 환수를 뺌 (위 합계마진과 같은 기준). 판매가 없는 날도 환수가 있으면 줄을 만듦
  const ret=ysRetByDay();
- for(const k of ret.keys())if(!groups.has(k))groups.set(k,[]);
+ const stop=window.__ysDailyStop;
+ for(const k of ret.keys())if(!groups.has(k)&&!(stop&&(stop.asc?k>stop.last:k<stop.last)))groups.set(k,[]);
  const asc=currentSort==='date_asc';
  const keys=[...groups.keys()].sort((a,b)=>a===b?0:((a<b)===asc?-1:1));
  return keys.map(k=>{const a=groups.get(k);
@@ -11373,7 +11389,11 @@ function renderSold(){
   const marginLabel = !isSearchMode&&soldMode==='month'?(cashIncomeLoadedKey===monthParam(soldMonth)?'합계마진':'현금 제외'):(ysCashP?(ysCashRows?'합계마진':'현금 제외'):'기기마진');
   window.ysSoldModel = { data, totalSales, totalMargin, margin: combinedMargin, marginLabel };
   document.getElementById('stats-sold').innerHTML = salesStatsHtml(data.length + '건', fmtShort(totalSales), fmtShort(combinedMargin), combinedMargin, marginLabel); // 12-25 종훈 C안: 합계마진 숫자 하나만(기기 보조 줄 뺌)
-  document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysDaily(data)}</div>` : emptyState('0', empty);
+  // 12-30 종훈 UX 점검 6번: 전체 기간·검색 때 1,500줄을 한 번에 그리면 폰이 2초쯤 멈춤 → 100줄(그날 묶음 단위)씩 그리고 '더 보기'
+  const ysSoldKeyNow = [soldKey(), ysPeriod, q, currentSort].join('|');
+  if(window.__ysSoldKey !== ysSoldKeyNow){ window.__ysSoldKey = ysSoldKeyNow; window.__ysSoldLimit = 100; }
+  const ysSoldShown = ysDaily(data, window.__ysSoldLimit || 100);
+  document.getElementById('list-sold').innerHTML = data.length ? `<div class="sales-list-native">${ysSoldShown.html}</div>` + (ysSoldShown.rest > 0 ? `<button type="button" class="ys-sold-more" onclick="ysSoldMore()">${ysSoldShown.rest}건 더 보기</button>` : '') : emptyState('0', empty);
   renderCashIncome();
 }
 
@@ -13864,7 +13884,7 @@ html body #detail-body .detail-row:has(.detail-val.missing) { display: none !imp
 <script src="used2-addform.js?v=20261217-1"></script>
 <script src="used2-exchange.js?v=20261229-1"></script>
 <script src="used2-views.js?v=20261228-6"></script>
-<script src="used2-stats.js?v=20261229-3"></script>
+<script src="used2-stats.js?v=20261230-1"></script>
 <script src="buy.js?v=20261229-3"></script>
 <script src="stock-pull-refresh.js?v=20261214-3"></script>
 <style>
@@ -13969,6 +13989,46 @@ html:not(.ys-wide) #app :is(#list-sold .sale-row-price,#ysv-ret-list .sale-row-p
 html:not(.ys-wide) #app :is(#list-sold .sale-row-key,#list-sold .sale-row-val,#ysv-ret-list .sale-row-key,#ysv-ret-list .sale-row-val,#by .by-row em,#by .by-row i){font-size:var(--ys-row-sub)!important;font-weight:400!important;letter-spacing:0!important}
 html:not(.ys-wide) #app :is(#list-sold .sale-row-key,#list-sold .sale-row-val,#ysv-ret-list .sale-row-key,#ysv-ret-list .sale-row-val,#by .by-row em){color:var(--ys-row-subfg)!important}
 html:not(.ys-wide) #app #list-sold .sale-row-margin{font-size:var(--ys-row-sub)!important;font-weight:650!important}
+
+/* ===== 12-30 종훈 "1~9번": UX 점검표 반영 (보이는 모양은 그대로, 누르는 범위·간격·글자만) =====
+   폰은 980 배치를 0.39배로 줄여 보여서 76px 칩이 실제 30dp. 칩 위아래로 8px씩 누르는 범위를 넓히고(92px), 칩 사이를 20px(8dp)로.
+   되돌리기: 이 style 블록과 renderSold의 '더 보기' 부분(ysSoldMore)만 지우면 됨. */
+/* 1. 칩·기간·달 화살표: 누르는 범위 위아래 +8px, 칩 사이 20px */
+html:not(.ys-wide) #app :is(#stock-filter-bar .filter-chip:not(.ys-sort-chip),#ys-period button,#ys-when .month-btn,#by .by-seg button,#by .by-month button,#by .by-src button,#screen-profit .profit-top .month-btn,#screen-profit .profit-seg .seg-btn,.u2v .u2-chip){position:relative!important;overflow:visible!important}
+html:not(.ys-wide) #app :is(#stock-filter-bar .filter-chip:not(.ys-sort-chip),#ys-period button,#by .by-seg button,#by .by-src button,#screen-profit .profit-seg .seg-btn,.u2v .u2-chip)::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:-8px!important;bottom:-8px!important}
+html:not(.ys-wide) #app :is(#ys-when .month-btn,#by .by-month button,#screen-profit .profit-top .month-btn)::after{content:""!important;position:absolute!important;left:-7px!important;right:-7px!important;top:-8px!important;bottom:-8px!important}
+html:not(.ys-wide) #app #screen-stock #stock-filter-bar .ys-sort-chip #sort-stock{inset:-8px 0!important;height:calc(100% + 16px)!important}
+html:not(.ys-wide) #app #screen-sold #sort-sold{box-sizing:border-box!important;height:calc(var(--ys-chip-h) + 16px)!important;border:8px solid transparent!important;border-left-width:0!important;border-right-width:0!important;background-clip:padding-box!important;margin-top:-8px!important;margin-bottom:-8px!important}
+html:not(.ys-wide) #app #stock-filter-bar.sc-filters{gap:20px!important;padding-top:8px!important;padding-bottom:8px!important;margin-top:13px!important;margin-bottom:5px!important}
+html:not(.ys-wide) #app #stock-filter-bar .filter-chip{padding:0 10px!important}
+html:not(.ys-wide) #app #by .by-src{gap:20px!important;padding-top:8px!important;padding-bottom:8px!important;margin-top:-8px!important;margin-bottom:-4px!important}
+html:not(.ys-wide) #app :is(#screen-sold #ys-when #ys-period,#by .by-when .by-seg,#screen-profit .profit-seg,.u2v .u2-chips){gap:20px!important}
+html:not(.ys-wide) #app #screen-profit{padding-top:8px!important}
+html:not(.ys-wide) #app .u2v .u2-chips{padding-bottom:12px!important}
+/* 2. 창 닫기 ×: 보이는 크기 그대로, 누르는 범위 사방 +30px */
+.modal-header .btn-close{position:relative!important;overflow:visible!important}
+.modal-header .btn-close::after{content:""!important;position:absolute!important;inset:-30px!important}
+.modal-header{overflow:visible!important}
+/* 3. 판매 처리 · 판매완료 처리: 연초록 바탕은 그대로, 글자만 진한 초록 (대비 2.9 → 4.7) */
+html body #modal-detail .btn-sell{color:#15803d!important}
+/* 4. 현금성 빠른 금액: 입고 창 금액 버튼(88px)과 같은 높이, 사이 20px */
+#modal-cash .cash-quick-rec-v44,#modal-cash .cash-quick-add-v44{gap:20px!important}
+#modal-cash .cash-quick-rec-v44:not(:empty){margin-bottom:20px!important}
+#modal-cash .cash-quick-chip-v44{height:88px!important;padding:0 28px!important;font-size:30px!important}
+#modal-cash .cash-quick-btn-v44{height:88px!important;font-size:30px!important}
+#modal-cash .cash-quick-btn-v44.clear{font-size:26px!important;color:#667085!important}
+/* 5. 매입 탭 플러스 마진도 기준 초록 #15803d (판매·손익과 같게) */
+#app #by .pos{color:#15803d!important}
+/* 6. 판매 목록 '더 보기' 버튼 (매입 탭 '더 보기'와 같은 모양) */
+#app .ys-sold-more{display:block;width:100%;height:92px;margin:18px 0;border:1px solid #dce1e7;border-radius:22px;background:#fff;font-size:31px;font-weight:650;color:#546882;cursor:pointer}
+/* 7. 작은 회색 글씨 키우고 진하게 (22~24px → 26px, #8c96a6 → #667085) */
+html:not(.ys-wide) #stock-mini-summary .ys-spark span{font-size:26px!important;line-height:1.15!important}
+html:not(.ys-wide) #app :is(#screen-sold,#screen-profit) .section-count,html:not(.ys-wide) #app #by .by-title small{font-size:26px!important}
+html:not(.ys-wide) #app #screen-profit :is(.section-count,.profit-block-hint){color:#667085!important}
+html:not(.ys-wide) #app #screen-profit .profit-block-hint{font-size:26px!important}
+/* 8. 첫 로딩 밀림: 재고 요약 카드 자리를 미리 잡고, '저장된 데이터 표시 중' 안내는 목록을 밀지 않게 하단 위에 띄움 */
+html:not(.ys-wide) #app #stock-mini-summary.sc-kpi{min-height:var(--ys-kpi-min)!important;box-sizing:border-box!important}
+html:not(.ys-wide) #app .sync-notice.show{position:fixed!important;left:22px!important;right:150px!important;bottom:calc(172px + env(safe-area-inset-bottom))!important;z-index:355!important;margin:0!important;padding:16px 24px!important;font-size:26px!important;font-weight:700!important;line-height:1.35!important;border-radius:22px!important;box-shadow:0 8px 24px rgba(16,24,40,.12)!important}
 </style>
 <script>
 /* PC layout only. Keep the 980-unit mobile viewport and native renderer as fallback. */

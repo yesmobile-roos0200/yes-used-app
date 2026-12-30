@@ -242,6 +242,9 @@
       ev.stopPropagation();
       const x = items.find(i => i['관리번호'] === b.dataset.restore); if (!x) return;
       if (!confirm((x['모델명'] || '') + ' 재고로 되돌릴까요?')) return;
+      // 12-30 UX 점검 9번: 다른 저장처럼 버튼 잠그고 '재고 복구 중' 잠금 화면 (두 번 누름·저장 중 다른 조작 막음)
+      const ysLocked = typeof beginAction === 'function';
+      if (ysLocked && !beginAction('adminRestore', '재고 복구 중', b)) return;
       try {
         // 지금 상태(매입취소·숨김)를 같이 보내서 두 번 복구·다른 창 변경을 막음(DB expected_status)
         try { currentItem = Object.assign({}, x); } catch (e) { try { window.currentItem = Object.assign({}, x); } catch (e2) {} }
@@ -249,6 +252,7 @@
         if (!json || json.status !== 'success') throw new Error((json && json.message) || '재고복구 실패');
         await refreshInitialAfterMutation('재고복구 완료', json); STATS = null; renderAdmin(true);
       } catch (e) { if (typeof handleError === 'function') handleError('재고복구 실패', e); else alert(e.message); }
+      finally { if (ysLocked) endAction('adminRestore', b); }
     });
     const csvBtn = h.querySelector('#u2-csv'); if (csvBtn) csvBtn.onclick = () => downloadCsv(h.querySelector('#u2-csv-m').value, D);
   }
