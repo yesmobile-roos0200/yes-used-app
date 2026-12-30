@@ -126,7 +126,7 @@
   const modelKey = s => value(s).toLowerCase().replace(/[\s-]+/g,'').replace(/[_()[\]{}\/,.·]+/g,'|');
   let modelMap = null;
   const modelMissed = new Set();
-  fetch('assets/models/models.json?v=20261229-2')
+  fetch('assets/models/models.json?v=20261230-1')
     .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP '+r.status)))
     .then(j => {
       modelMap = Object.entries(j).map(([k,f]) => [modelKey(k), String(f)])

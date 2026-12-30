@@ -26,7 +26,7 @@
     style.textContent = 'html.ys-boot,html.ys-boot body{background:#f4f6f9!important}html.ys-boot #app{visibility:hidden!important}';
     document.head.appendChild(style);
     root.classList.add('ys-boot');
-    [['script','stock-desktop.js?v=20261229-9'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-6'],['style','sold-desktop.css?v=20261229-4']].forEach(function(f){
+    [['script','stock-desktop.js?v=20261230-1'],['style','stock-desktop.css?v=20261229-6'],['script','sold-desktop.js?v=20261229-6'],['style','sold-desktop.css?v=20261229-4']].forEach(function(f){
       var l = document.createElement('link'); l.rel = 'preload'; l.as = f[0]; l.href = f[1]; document.head.appendChild(l);
     });
     var watch = new MutationObserver(function(){ if (root.classList.contains('ys-wide')) show(); });
@@ -13978,7 +13978,7 @@ html:not(.ys-wide) #app #list-sold .sale-row-margin{font-size:var(--ys-row-sub)!
     if (!wide.matches) return;
     wide.removeEventListener('change', start);
     // 순서대로: 상단 메뉴(stock-desktop) → 판매 → 손익·통계 → 매입. 받기에 실패하면 한 번만 다시 받음
-    const files = ['stock-desktop.js?v=20261229-9', 'sold-desktop.js?v=20261229-6', 'report-desktop.js?v=20261229-5', 'buy-desktop.js?v=20261229-3'];
+    const files = ['stock-desktop.js?v=20261230-1', 'sold-desktop.js?v=20261229-6', 'report-desktop.js?v=20261229-5', 'buy-desktop.js?v=20261229-3'];
     (function add(i, again) {
       if (!files[i]) return;
       const script = document.createElement('script');
