@@ -14003,7 +14003,7 @@ html:not(.ys-wide) #app #stock-filter-bar.sc-filters{gap:20px!important;padding-
 html:not(.ys-wide) #app #stock-filter-bar .filter-chip{padding:0 10px!important}
 html:not(.ys-wide) #app #by .by-src{gap:20px!important;padding-top:8px!important;padding-bottom:8px!important;margin-top:-8px!important;margin-bottom:-4px!important}
 html:not(.ys-wide) #app :is(#screen-sold #ys-when #ys-period,#by .by-when .by-seg,#screen-profit .profit-seg,.u2v .u2-chips){gap:20px!important}
-html:not(.ys-wide) #app #screen-profit{padding-top:8px!important}
+html:not(.ys-wide) #app #screen-profit{padding-top:8px!important;margin-top:-8px!important}
 html:not(.ys-wide) #app .u2v .u2-chips{padding-bottom:12px!important}
 /* 2. 창 닫기 ×: 보이는 크기 그대로, 누르는 범위 사방 +30px */
 .modal-header .btn-close{position:relative!important;overflow:visible!important}
@@ -14029,6 +14029,16 @@ html:not(.ys-wide) #app #screen-profit .profit-block-hint{font-size:26px!importa
 /* 8. 첫 로딩 밀림: 재고 요약 카드 자리를 미리 잡고, '저장된 데이터 표시 중' 안내는 목록을 밀지 않게 하단 위에 띄움 */
 html:not(.ys-wide) #app #stock-mini-summary.sc-kpi{min-height:var(--ys-kpi-min)!important;box-sizing:border-box!important}
 html:not(.ys-wide) #app .sync-notice.show{position:fixed!important;left:22px!important;right:150px!important;bottom:calc(172px + env(safe-area-inset-bottom))!important;z-index:355!important;margin:0!important;padding:16px 24px!important;font-size:26px!important;font-weight:700!important;line-height:1.35!important;border-radius:22px!important;box-shadow:0 8px 24px rgba(16,24,40,.12)!important}
+
+/* ===== 12-31 종훈 "손익까지 맞춰": 폰 상단 위치를 판매·매입 기준으로 통일 (카드 위 156 · 라벨 196 · 숫자 238 · 검색창 360 · 첫 칩 줄 508, 980 배치 기준)
+   손익 맨 위 달 줄도 156 (위 #screen-profit margin-top:-8px). 되돌리기: 이 블록과 그 margin-top만 지우면 됨. */
+html:not(.ys-wide) #app #screen-stock .sc-panel{padding-top:0!important}
+html:not(.ys-wide) #app #stock-mini-summary.sc-kpi{padding:40px 0 0!important}
+html:not(.ys-wide) #app #stock-mini-summary.sc-kpi b{display:block!important;line-height:1.45!important}
+html:not(.ys-wide) #app #stock-mini-summary .ys-spark{margin-top:0!important}
+html:not(.ys-wide) #app #stock-filter-bar.sc-filters{margin-top:14px!important}
+html:not(.ys-wide) #app #screen-sold #ys-when .profit-top{min-height:0!important;height:auto!important}
+html:not(.ys-wide) #app #by .by-when .by-month button[data-v="1"]{margin-right:84px!important}
 </style>
 <script>
 /* PC layout only. Keep the 980-unit mobile viewport and native renderer as fallback. */
